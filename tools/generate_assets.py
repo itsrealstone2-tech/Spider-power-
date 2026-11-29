@@ -37,9 +37,42 @@ CRIMSON_DARK = (120, 16, 30, 255)
 SILVER = (205, 215, 230, 255)
 CYAN = (90, 220, 255, 255)
 BLACK = (12, 12, 16, 255)
+JET = (8, 8, 10, 255)
 STEEL = (96, 104, 120, 255)
 STEEL_DARK = (58, 64, 78, 255)
 WHITE = (245, 248, 255, 255)
+
+
+# ----------------------------------------------------------------------------- suit variants
+# Every suit is the same cut, only recoloured (see armor_texture / icon_*). Add another dict here
+# for a new variant - ModItems.java registers it under its own ArmorMaterial, and because SpiderGear
+# checks the suit_* item tags (not one fixed item), any variant already works with every ability.
+SUITS = [
+    {
+        "id": "spider_suit", "name": "Classic",
+        "head": CRIMSON, "head_dark": CRIMSON_DARK,
+        "front": CRIMSON, "front_dark": CRIMSON_DARK,
+        "sides": NAVY, "sides_dark": NAVY_DARK,
+        "arms": CRIMSON, "cuff": NAVY_DARK,
+        "legs": NAVY, "legs_dark": NAVY_DARK, "legs_stripe": CRIMSON,
+        "boots": CRIMSON, "boots_dark": CRIMSON_DARK, "boots_trim": NAVY,
+        "emblem": SILVER, "lens": WHITE, "pupil": CYAN,
+        "gadget": STEEL, "gadget_dark": STEEL_DARK,
+        "mat_a": "minecraft:red_wool", "mat_b": "minecraft:blue_wool",
+    },
+    {
+        "id": "spider_suit_stealth", "name": "Stealth",
+        "head": BLACK, "head_dark": JET,
+        "front": BLACK, "front_dark": JET,
+        "sides": CRIMSON, "sides_dark": CRIMSON_DARK,
+        "arms": BLACK, "cuff": CRIMSON_DARK,
+        "legs": BLACK, "legs_dark": JET, "legs_stripe": CRIMSON,
+        "boots": BLACK, "boots_dark": JET, "boots_trim": CRIMSON,
+        "emblem": CRIMSON, "lens": WHITE, "pupil": CRIMSON,
+        "gadget": STEEL, "gadget_dark": STEEL_DARK,
+        "mat_a": "minecraft:black_wool", "mat_b": "minecraft:red_wool",
+    },
+]
 
 
 # ----------------------------------------------------------------------------- item icons (16x16)
@@ -95,65 +128,84 @@ def web_lines(im, x0, y0, x1, y1):
             px(im, [(cx, y)], SILVER)
 
 
-def icon_helmet():
+def icon_helmet(p):
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    rect(im, 3, 3, 12, 12, CRIMSON)
-    rect(im, 3, 3, 12, 4, CRIMSON_DARK)
+    rect(im, 3, 3, 12, 12, p["head"])
+    rect(im, 3, 3, 12, 4, p["head_dark"])
     rect(im, 3, 11, 5, 12, (0, 0, 0, 0))
     rect(im, 10, 11, 12, 12, (0, 0, 0, 0))
-    rect(im, 5, 7, 7, 9, CYAN)               # lenses
-    rect(im, 9, 7, 11, 9, CYAN)
-    rect(im, 6, 8, 6, 8, WHITE)
-    rect(im, 10, 8, 10, 8, WHITE)
+    rect(im, 5, 7, 7, 9, p["lens"])
+    rect(im, 9, 7, 11, 9, p["lens"])
+    rect(im, 6, 8, 6, 8, p["pupil"])
+    rect(im, 10, 8, 10, 8, p["pupil"])
     web_lines(im, 3, 3, 12, 6)
     outline(im)
     return im
 
 
-def icon_chest():
+def icon_chest(p):
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    rect(im, 2, 2, 13, 14, NAVY)
-    rect(im, 0, 2, 2, 8, CRIMSON)
-    rect(im, 13, 2, 15, 8, CRIMSON)
+    rect(im, 2, 2, 13, 14, p["front"])
+    rect(im, 0, 2, 2, 8, p["sides"])
+    rect(im, 13, 2, 15, 8, p["sides"])
     rect(im, 5, 2, 10, 3, (0, 0, 0, 0))
-    rect(im, 5, 2, 10, 2, NAVY_DARK)
-    rect(im, 7, 5, 8, 9, SILVER)             # spider-ish emblem (abstract web star)
-    rect(im, 5, 7, 10, 7, SILVER)
-    px(im, [(6, 6), (9, 6), (6, 8), (9, 8)], CYAN)
-    rect(im, 2, 12, 13, 14, CRIMSON_DARK)
+    rect(im, 5, 2, 10, 2, p["front_dark"])
+    rect(im, 7, 5, 8, 9, p["emblem"])        # spider emblem (abstract web star)
+    rect(im, 5, 7, 10, 7, p["emblem"])
+    px(im, [(6, 6), (9, 6), (6, 8), (9, 8)], p["pupil"])
+    rect(im, 2, 12, 13, 14, p["front_dark"])
     outline(im)
     return im
 
 
-def icon_legs():
+def icon_legs(p):
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    rect(im, 3, 2, 12, 5, CRIMSON_DARK)
-    rect(im, 3, 6, 7, 14, NAVY)
-    rect(im, 8, 6, 12, 14, NAVY)
+    rect(im, 3, 2, 12, 5, p["front_dark"])
+    rect(im, 3, 6, 7, 14, p["legs"])
+    rect(im, 8, 6, 12, 14, p["legs"])
     rect(im, 7, 6, 8, 14, (0, 0, 0, 0))
-    rect(im, 3, 6, 4, 14, NAVY_DARK)
-    rect(im, 11, 6, 12, 14, NAVY_DARK)
-    px(im, [(5, 9), (10, 9)], SILVER)
+    rect(im, 3, 6, 4, 14, p["legs_dark"])
+    rect(im, 11, 6, 12, 14, p["legs_dark"])
+    px(im, [(5, 9), (10, 9)], p["legs_stripe"])
     outline(im)
     return im
 
 
-def icon_boots():
+def icon_boots(p):
     im = Image.new("RGBA", (16, 16), (0, 0, 0, 0))
-    rect(im, 2, 6, 6, 12, CRIMSON)
-    rect(im, 9, 6, 13, 12, CRIMSON)
-    rect(im, 1, 11, 6, 13, CRIMSON_DARK)
-    rect(im, 9, 11, 14, 13, CRIMSON_DARK)
-    rect(im, 2, 6, 6, 7, NAVY)
-    rect(im, 9, 6, 13, 7, NAVY)
-    px(im, [(4, 9), (11, 9)], SILVER)
+    rect(im, 2, 6, 6, 12, p["boots"])
+    rect(im, 9, 6, 13, 12, p["boots"])
+    rect(im, 1, 11, 6, 13, p["boots_dark"])
+    rect(im, 9, 11, 14, 13, p["boots_dark"])
+    rect(im, 2, 6, 6, 7, p["boots_trim"])
+    rect(im, 9, 6, 13, 7, p["boots_trim"])
+    px(im, [(4, 9), (11, 9)], p["emblem"])
     outline(im)
     return im
 
 
 # ----------------------------------------------------------------------------- armor layers (64x32)
-def armor_texture(layer):
-    """Suit texture in the classic 64x32 layout. Original design: navy body, crimson trim, silver web lines."""
+def spider_emblem(d, cx, cy, scale, col):
+    """A small, recognizable spider silhouette: body + 4 bent legs each side (original shape)."""
+    d.ellipse([cx - scale, cy - scale * 0.6, cx + scale, cy + scale * 0.6], fill=col)
+    d.ellipse([cx - scale * 0.55, cy - scale * 1.25, cx + scale * 0.55, cy - scale * 0.45], fill=col)
+    for s in (-1, 1):
+        for i in range(3):
+            y0 = cy - scale * 0.45 + i * scale * 0.4
+            x1 = cx + s * scale * 0.25
+            x2 = cx + s * (scale * 1.5 - i * 0.1 * scale)
+            y2 = y0 - scale * 0.25 + i * scale * 0.1
+            d.line([x1, y0, x2, y2], fill=col, width=1)
+
+
+def gadget_mark(d, x0, y0, col, col_dark):
+    """A tiny wrist-shooter mechanism baked into the glove/cuff texture (not a separate held item)."""
+    d.rectangle([x0, y0, x0 + 1, y0 + 1], fill=col_dark)
+    d.point([x0 + 2, y0], fill=col)
+
+
+def armor_texture(layer, p):
+    """Suit texture in the classic 64x32 layout. Original design, recoloured per suit variant."""
     im = Image.new("RGBA", (64, 32), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
 
@@ -168,52 +220,51 @@ def armor_texture(layer):
     if layer == 1:
         # head: 8x8 faces at (0,8) (8,8) (16,8) (24,8), top (8,0), bottom (16,0)
         for x0 in (0, 8, 16, 24):
-            region(x0, 8, 8, 8, CRIMSON)
-        region(8, 0, 8, 8, CRIMSON_DARK)
-        region(16, 0, 8, 8, CRIMSON_DARK)
-        d.rectangle([9, 11, 11, 13], fill=CYAN)     # lenses on the front face
-        d.rectangle([12, 11, 14, 13], fill=CYAN)
-        d.point([10, 12], fill=WHITE)
-        d.point([13, 12], fill=WHITE)
+            region(x0, 8, 8, 8, p["head"])
+        region(8, 0, 8, 8, p["head_dark"])
+        region(16, 0, 8, 8, p["head_dark"])
+        d.rectangle([9, 11, 11, 13], fill=p["lens"])        # white lenses on the front face
+        d.rectangle([12, 11, 14, 13], fill=p["lens"])
+        d.point([10, 12], fill=p["pupil"])
+        d.point([13, 12], fill=p["pupil"])
         # body: top (20,16) 8x4, front (20,20) 8x12, back (32,20) 8x12, sides (16,20) and (28,20) 4x12
-        region(20, 16, 8, 4, NAVY_DARK)
-        region(28, 16, 8, 4, NAVY_DARK)
-        region(20, 20, 8, 12, NAVY)
-        region(32, 20, 8, 12, NAVY)
-        region(16, 20, 4, 12, CRIMSON)
-        region(28, 20, 4, 12, CRIMSON)
-        d.rectangle([23, 22, 24, 27], fill=SILVER)  # emblem
-        d.rectangle([21, 24, 26, 24], fill=SILVER)
-        d.point([22, 23], fill=CYAN)
-        d.point([25, 23], fill=CYAN)
-        d.rectangle([20, 29, 27, 31], fill=CRIMSON_DARK)  # belt
+        region(20, 16, 8, 4, p["front_dark"])
+        region(28, 16, 8, 4, p["front_dark"])
+        region(20, 20, 8, 12, p["front"])     # chest - red, matches the real suit
+        region(32, 20, 8, 12, p["front"])     # back
+        region(16, 20, 4, 12, p["sides"])     # under-arm sides - blue, matches the real suit
+        region(28, 20, 4, 12, p["sides"])
+        spider_emblem(d, 23.5, 24.5, 2.0, p["emblem"])       # chest emblem
+        spider_emblem(d, 35.5, 24.5, 2.0, p["emblem"])       # back emblem
+        d.rectangle([20, 29, 27, 31], fill=p["front_dark"])  # belt
         # arms (right arm layout, left arm mirrors it): top (44,16), bottom (48,16), faces at y=20
-        region(44, 16, 4, 4, NAVY_DARK)
-        region(48, 16, 4, 4, NAVY_DARK)
+        for x0 in (44, 48):
+            region(x0, 16, 4, 4, p["cuff"])
         for x0 in (40, 44, 48, 52):
-            region(x0, 20, 4, 8, CRIMSON)
-            region(x0, 28, 4, 4, NAVY_DARK)          # gloves / cuffs
+            region(x0, 20, 4, 8, p["arms"])
+            region(x0, 28, 4, 4, p["cuff"], pattern=False)   # cuff / glove band
+            gadget_mark(d, x0 + 1, 29, p["gadget"], p["gadget_dark"])  # wrist shooter, baked into the glove
         # boots (legs, lower part) on layer 1: right leg faces at (0,20) (4,20) (8,20) (12,20)
         for x0 in (0, 4, 8, 12):
-            region(x0, 26, 4, 6, CRIMSON_DARK)
-        region(4, 16, 4, 4, CRIMSON_DARK)
-        region(8, 16, 4, 4, CRIMSON_DARK)
+            region(x0, 26, 4, 6, p["boots_dark"])
+        region(4, 16, 4, 4, p["boots_dark"])
+        region(8, 16, 4, 4, p["boots_dark"])
     else:
-        # leggings layer: legs and the lower body
-        region(4, 16, 4, 4, NAVY_DARK)
-        region(8, 16, 4, 4, NAVY_DARK)
+        # leggings layer: legs and the lower body (the overlay strip visible under the chestplate)
+        region(4, 16, 4, 4, p["legs_dark"])
+        region(8, 16, 4, 4, p["legs_dark"])
         for x0 in (0, 4, 8, 12):
-            region(x0, 20, 4, 12, NAVY)
-            d.line([x0, 20, x0 + 3, 20], fill=CRIMSON_DARK)
+            region(x0, 20, 4, 12, p["legs"])
+            d.line([x0, 20, x0 + 3, 20], fill=p["legs_stripe"])
         for x0 in (0, 8):
-            d.line([x0 + 1, 22, x0 + 1, 31], fill=CRIMSON)   # side stripe
-        region(20, 16, 8, 4, NAVY_DARK)
-        region(28, 16, 8, 4, NAVY_DARK)
-        region(20, 20, 8, 12, NAVY)
-        region(32, 20, 8, 12, NAVY)
-        region(16, 20, 4, 12, NAVY_DARK)
-        region(28, 20, 4, 12, NAVY_DARK)
-        d.rectangle([20, 20, 27, 22], fill=CRIMSON_DARK)  # belt line
+            d.line([x0 + 1, 22, x0 + 1, 31], fill=p["legs_stripe"])   # side stripe
+        region(20, 16, 8, 4, p["sides_dark"])
+        region(28, 16, 8, 4, p["sides_dark"])
+        region(20, 20, 8, 12, p["sides"])
+        region(32, 20, 8, 12, p["sides"])
+        region(16, 20, 4, 12, p["sides_dark"])
+        region(28, 20, 4, 12, p["sides_dark"])
+        d.rectangle([20, 20, 27, 22], fill=p["sides_dark"])  # belt line
     return im
 
 
@@ -386,13 +437,30 @@ def write_ogg(name, data):
 
 # ----------------------------------------------------------------------------- main
 def main():
-    items = {
-        "web_shooter": icon_web_shooter(),
-        "spider_suit_helmet": icon_helmet(),
-        "spider_suit_chestplate": icon_chest(),
-        "spider_suit_leggings": icon_legs(),
-        "spider_suit_boots": icon_boots(),
-    }
+    items = {"web_shooter": icon_web_shooter()}
+    suit_tags = {"helmet": [], "chestplate": [], "leggings": [], "boots": []}
+
+    for s in SUITS:
+        sid = s["id"]
+        parts = {
+            "helmet": icon_helmet(s),
+            "chestplate": icon_chest(s),
+            "leggings": icon_legs(s),
+            "boots": icon_boots(s),
+        }
+        for part, im in parts.items():
+            items[f"{sid}_{part}"] = im
+            suit_tags[part].append(f"{NS}:{sid}_{part}")
+
+        armor_texture(1, s).save(mk(os.path.join(A, "textures", "entity", "equipment", "humanoid", sid + ".png")))
+        armor_texture(2, s).save(mk(os.path.join(A, "textures", "entity", "equipment", "humanoid_leggings", sid + ".png")))
+        write_json(os.path.join(A, "equipment", sid + ".json"), {
+            "layers": {
+                "humanoid": [{"texture": f"{NS}:{sid}"}],
+                "humanoid_leggings": [{"texture": f"{NS}:{sid}"}],
+            }
+        })
+
     for name, im in items.items():
         im.save(mk(os.path.join(A, "textures", "item", name + ".png")))
         write_json(os.path.join(A, "items", name + ".json"),
@@ -401,14 +469,6 @@ def main():
                    {"parent": "minecraft:item/generated", "textures": {"layer0": f"{NS}:item/{name}"}})
 
     print("item icons written", flush=True)
-    armor_texture(1).save(mk(os.path.join(A, "textures", "entity", "equipment", "humanoid", "spider_suit.png")))
-    armor_texture(2).save(mk(os.path.join(A, "textures", "entity", "equipment", "humanoid_leggings", "spider_suit.png")))
-    write_json(os.path.join(A, "equipment", "spider_suit.json"), {
-        "layers": {
-            "humanoid": [{"texture": f"{NS}:spider_suit"}],
-            "humanoid_leggings": [{"texture": f"{NS}:spider_suit"}],
-        }
-    })
     icon_main().save(mk(os.path.join(A, "icon.png")))
 
     for name, fn in SOUNDS.items():
@@ -422,29 +482,32 @@ def main():
         "key": {"I": "minecraft:iron_ingot", "S": "minecraft:string", "P": "minecraft:slime_ball", "R": "minecraft:redstone"},
         "pattern": ["ISI", "SPS", "IRI"],
         "result": {"id": f"{NS}:web_shooter", "count": 1}})
-    suit = {
-        "spider_suit_helmet": ["RRR", "R R"],
-        "spider_suit_chestplate": ["R R", "BBB", "RRR"],
-        "spider_suit_leggings": ["RRR", "B B", "B B"],
-        "spider_suit_boots": ["R R", "B B"],
+
+    part_pattern = {
+        "helmet": ["AAA", "A A"],
+        "chestplate": ["A A", "BBB", "AAA"],
+        "leggings": ["AAA", "B B", "B B"],
+        "boots": ["A A", "B B"],
     }
-    for name, pattern in suit.items():
-        write_json(os.path.join(D, "recipe", name + ".json"), {
-            "type": "minecraft:crafting_shaped", "category": "equipment",
-            "key": {"R": "minecraft:red_wool", "B": "minecraft:blue_wool"},
-            "pattern": pattern,
-            "result": {"id": f"{NS}:{name}", "count": 1}})
-    write_json(os.path.join(D, "tags", "item", "repairs_spider_suit.json"),
-               {"values": ["minecraft:string", "minecraft:red_wool", "minecraft:blue_wool"]})
+    repair_values = {"minecraft:string"}
+    for s in SUITS:
+        sid = s["id"]
+        repair_values.add(s["mat_a"])
+        repair_values.add(s["mat_b"])
+        for part, pattern in part_pattern.items():
+            write_json(os.path.join(D, "recipe", f"{sid}_{part}.json"), {
+                "type": "minecraft:crafting_shaped", "category": "equipment",
+                "key": {"A": s["mat_a"], "B": s["mat_b"]},
+                "pattern": pattern,
+                "result": {"id": f"{NS}:{sid}_{part}", "count": 1}})
+    write_json(os.path.join(D, "tags", "item", "repairs_spider_suit.json"), {"values": sorted(repair_values)})
+    for part, values in suit_tags.items():
+        write_json(os.path.join(D, "tags", "item", f"suit_{part}.json"), {"values": values})
 
     # language
     lang = {
         "itemGroup.spiderultimate": "Spider Ultimate",
         "item.spiderultimate.web_shooter": "Web Shooter",
-        "item.spiderultimate.spider_suit_helmet": "Spider Suit Mask",
-        "item.spiderultimate.spider_suit_chestplate": "Spider Suit Jacket",
-        "item.spiderultimate.spider_suit_leggings": "Spider Suit Pants",
-        "item.spiderultimate.spider_suit_boots": "Spider Suit Boots",
         "key.category.spiderultimate.main": "Spider Ultimate",
         "key.spiderultimate.shoot": "Shoot Web (current mode)",
         "key.spiderultimate.swing": "Swing (shoot / release)",
@@ -486,7 +549,7 @@ def main():
         "spiderultimate.hud.sense_off": "Sense off",
         "spiderultimate.hud.crawl_on": "Crawl ON",
         "spiderultimate.hud.crawl_off": "Crawl off",
-        "spiderultimate.msg.no_gear": "Hold the Web Shooter or wear the Spider Suit jacket",
+        "spiderultimate.msg.no_gear": "Hold the Web Shooter or wear a Spider Suit jacket",
         "spiderultimate.msg.no_energy": "Out of web fluid",
         "spiderultimate.msg.no_midair": "Midair shooting is disabled",
         "spiderultimate.msg.no_target": "No target in range",
@@ -502,6 +565,13 @@ def main():
         "spiderultimate.msg.wings_on": "Web wings ON",
         "spiderultimate.msg.wings_off": "Web wings off",
     }
+    for s in SUITS:
+        sid = s["id"]
+        label = s["name"]
+        lang[f"item.spiderultimate.{sid}_helmet"] = f"Spider Suit Mask ({label})"
+        lang[f"item.spiderultimate.{sid}_chestplate"] = f"Spider Suit Jacket ({label})"
+        lang[f"item.spiderultimate.{sid}_leggings"] = f"Spider Suit Pants ({label})"
+        lang[f"item.spiderultimate.{sid}_boots"] = f"Spider Suit Boots ({label})"
     for name in SOUNDS:
         lang[f"subtitles.{NS}.{name}"] = name.replace("_", " ").capitalize()
     write_json(os.path.join(A, "lang", "en_us.json"), lang)
