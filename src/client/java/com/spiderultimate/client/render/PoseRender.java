@@ -191,13 +191,16 @@ public final class PoseRender {
 			}
 		}
 		if (i.shoot > 0.0F && !i.wallOrCeiling) {
-			float pitch = state.xRot * 0.0174533F;
+			// the hand snaps forward as the web leaves, settles into the aiming pose and blends back to the walk
+			float phase = 1.0F - i.shoot;
+			float aimed = -1.6F + 0.15F * Mth.clamp(phase * 2.0F, 0.0F, 1.0F) + state.xRot * 0.0174533F;
+			float fade = Mth.clamp(i.shoot * 3.0F, 0.0F, 1.0F);
 			if (i.shootLeft) {
-				model.leftArm.xRot = -1.45F + pitch;
-				model.leftArm.zRot = -0.05F;
+				model.leftArm.xRot = Mth.lerp(fade, model.leftArm.xRot, aimed);
+				model.leftArm.zRot = Mth.lerp(fade, model.leftArm.zRot, -0.05F);
 			} else {
-				model.rightArm.xRot = -1.45F + pitch;
-				model.rightArm.zRot = 0.05F;
+				model.rightArm.xRot = Mth.lerp(fade, model.rightArm.xRot, aimed);
+				model.rightArm.zRot = Mth.lerp(fade, model.rightArm.zRot, 0.05F);
 			}
 		}
 	}
