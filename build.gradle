@@ -65,3 +65,19 @@ jar {
 		rename { "${it}_$projectName" }
 	}
 }
+
+// CI diagnostic only: after the client compile, list the exact Minecraft class members (javap) into /tmp/ci.
+// The workflow's "publish build report" step publishes /tmp/ci/*.txt on the ci-logs branch. It never fails the
+// build and does nothing outside CI.
+def runningOnCi = System.getenv('CI') != null
+
+tasks.register('apiDump', Exec) {
+	enabled = runningOnCi
+	ignoreExitValue = true
+	workingDir = projectDir
+	commandLine 'bash', 'tools/ci/api_dump.sh'
+}
+
+tasks.matching { it.name == 'compileClientJava' }.configureEach {
+	finalizedBy 'apiDump'
+}
