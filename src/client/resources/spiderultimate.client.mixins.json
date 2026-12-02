@@ -6,7 +6,8 @@
   "mixins": [],
   "client": [
     "AvatarRendererMixin",
-    "PlayerModelMixin"
+    "PlayerModelMixin",
+    "AbstractClientPlayerMixin"
   ],
   "injectors": {
     "defaultRequire": 0

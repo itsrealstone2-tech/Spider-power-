@@ -81,3 +81,16 @@ tasks.register('apiDump', Exec) {
 tasks.matching { it.name == 'compileClientJava' }.configureEach {
 	finalizedBy 'apiDump'
 }
+
+// Suit skins: the worn suit is painted on the player model (tools/generate_suit_skin.py). The workflow runs
+// tools/generate_assets.py first; this step then writes the suit skins and blanks the old armour layers.
+// If it cannot run, the old armour layers stay and the suits simply look like before.
+tasks.register('generateSuitSkins', Exec) {
+	workingDir = projectDir
+	ignoreExitValue = true
+	commandLine 'python3', 'tools/generate_suit_skin.py'
+}
+
+tasks.matching { it.name == 'processResources' || it.name == 'sourcesJar' }.configureEach {
+	dependsOn 'generateSuitSkins'
+}
