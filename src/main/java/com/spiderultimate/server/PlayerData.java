@@ -16,7 +16,9 @@ public final class PlayerData {
 	public static final int CD_ABILITY = 2;
 	/** Remaining ticks of the web shield (sent to the owner in the same array). */
 	public static final int CD_SHIELD = CD_ABILITY + Ability.values().length;
-	public static final int CD_COUNT = CD_SHIELD + 1;
+	/** Remaining ticks of the web tornado. */
+	public static final int CD_TORNADO = CD_SHIELD + 1;
+	public static final int CD_COUNT = CD_TORNADO + 1;
 
 	public double energy;
 	public final int[] cooldowns = new int[CD_COUNT];
@@ -24,6 +26,10 @@ public final class PlayerData {
 	public final BlockPos[] anchorBlocks = new BlockPos[2];
 	public double shieldHealth;
 	public int reflexCooldown;
+	/** Server tick at which Web Slam was armed, -1 when it is not. */
+	public int slamArmedTick = -1;
+	/** True while the tornado pose flag has been relayed and has to be cleared again. */
+	public boolean tornadoOn;
 	public PoseData pose = new PoseData();
 	public boolean lastPoseActive;
 	public int lastPoseTick = -1000;

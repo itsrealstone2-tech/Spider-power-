@@ -16,6 +16,8 @@ public final class MotionMode {
 	public static final int FLAG_SENSE = 2;
 	public static final int FLAG_SHIELD = 4;
 	public static final int FLAG_CRAWL_MODE = 8;
+	/** The web tornado is running around this player (set by the server). */
+	public static final int FLAG_TORNADO = 16;
 
 	private MotionMode() {
 	}
