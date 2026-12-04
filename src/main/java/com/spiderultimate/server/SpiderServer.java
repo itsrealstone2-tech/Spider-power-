@@ -127,6 +127,11 @@ public final class SpiderServer {
 		} else {
 			out.flags &= ~MotionMode.FLAG_SHIELD;
 		}
+		if (d.cooldowns[PlayerData.CD_TORNADO] > 0) {
+			out.flags |= MotionMode.FLAG_TORNADO;
+		} else {
+			out.flags &= ~MotionMode.FLAG_TORNADO;
+		}
 		boolean active = out.active();
 		if (!active && !d.lastPoseActive) {
 			return;
@@ -310,6 +315,7 @@ public final class SpiderServer {
 		}
 
 		Vec3 at = p.position().add(0, 1.0, 0);
+		int now = level.getServer().getTickCount();
 		switch (ab) {
 			case WEB_SHIELD -> {
 				d.cooldowns[PlayerData.CD_SHIELD] = c.shieldDurationTicks;
@@ -353,6 +359,17 @@ public final class SpiderServer {
 			case WALL_LAUNCH -> {
 				level.playSound(null, at.x, at.y, at.z, ModSounds.WEB_LAND, SoundSource.PLAYERS, 0.8F, 1.4F);
 				WebEffects.burst(level, at, 12, 0.4);
+			}
+			case SPIDER_JUMP -> AbilityEffects.jumpBurst(level, p);
+			case WEB_SLAM -> {
+				// the shockwave comes when the player touches the ground (see tick)
+				d.slamArmedTick = now;
+				level.playSound(null, at.x, at.y, at.z, ModSounds.WEB_SWING, SoundSource.PLAYERS, 1.0F, 0.6F);
+			}
+			case WEB_TORNADO -> {
+				d.cooldowns[PlayerData.CD_TORNADO] = c.tornadoDurationTicks;
+				level.playSound(null, at.x, at.y, at.z, ModSounds.WEB_SWING, SoundSource.PLAYERS, 1.2F, 0.7F);
+				WebEffects.burst(level, at, 24, 0.8);
 			}
 		}
 
@@ -430,7 +447,8 @@ public final class SpiderServer {
 				if (!c.webWings) {
 					in.flags &= ~MotionMode.FLAG_WINGS;
 				}
-				in.flags &= ~MotionMode.FLAG_SHIELD;
+				// shield and tornado are owned by the server
+				in.flags &= ~(MotionMode.FLAG_SHIELD | MotionMode.FLAG_TORNADO);
 				if (in.motion < 0 || in.motion > MotionMode.AIR) {
 					in.motion = MotionMode.NONE;
 				}
@@ -467,6 +485,27 @@ public final class SpiderServer {
 			}
 			if (d.reflexCooldown > 0) {
 				d.reflexCooldown--;
+			}
+
+			// web slam: the shockwave happens when the player lands
+			if (d.slamArmedTick >= 0) {
+				if (!p.isAlive() || now - d.slamArmedTick > 140) {
+					d.slamArmedTick = -1;
+				} else if (now - d.slamArmedTick >= 4 && p.onGround() && p.level() instanceof ServerLevel sl) {
+					d.slamArmedTick = -1;
+					AbilityEffects.slamImpact(sl, p, c);
+				}
+			}
+			// web tornado: runs while its timer is above zero
+			if (!p.isAlive()) {
+				d.cooldowns[PlayerData.CD_TORNADO] = 0;
+			}
+			if (d.cooldowns[PlayerData.CD_TORNADO] > 0 && p.level() instanceof ServerLevel tl) {
+				AbilityEffects.tornadoTick(tl, p, c, d.cooldowns[PlayerData.CD_TORNADO]);
+				d.tornadoOn = true;
+			} else if (d.tornadoOn) {
+				d.tornadoOn = false;
+				relayPose(p, d);
 			}
 
 			// dimension change or death: ropes do not survive

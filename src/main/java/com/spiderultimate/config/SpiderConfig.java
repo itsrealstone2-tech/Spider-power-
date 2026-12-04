@@ -136,6 +136,9 @@ public final class SpiderConfig {
 	public AbilityCfg slowMotion = new AbilityCfg(900, 20);
 	public AbilityCfg wallLaunch = new AbilityCfg(50, 10);
 	public AbilityCfg multiWeb = new AbilityCfg(160, 22);
+	public AbilityCfg spiderJump = new AbilityCfg(40, 8);
+	public AbilityCfg webSlam = new AbilityCfg(120, 18);
+	public AbilityCfg webTornado = new AbilityCfg(300, 28);
 	public int shieldDurationTicks = 160;
 	public double shieldStrength = 20.0;
 	public int multiWebTargets = 5;
@@ -143,6 +146,15 @@ public final class SpiderConfig {
 	/** Slow motion only works in single player (it slows the whole game). */
 	public double slowMotionTickRate = 8.0;
 	public double slowMotionSeconds = 3.0;
+	/** Multiplier of the Spider Jump ability (1.0 = about six blocks high). */
+	public double spiderJumpStrength = 1.0;
+	/** Damage in the centre of the Web Slam shockwave and how far it reaches, in blocks. */
+	public double slamDamage = 8.0;
+	public double slamRadius = 4.5;
+	/** Web Tornado: how long it runs, how far it reaches and the damage it does every ten ticks. */
+	public int tornadoDurationTicks = 70;
+	public double tornadoRadius = 5.0;
+	public double tornadoDamage = 1.5;
 
 	// ---------------------------------------------------------------- suit
 	public double suitHelmetArmor = 2;
@@ -242,6 +254,12 @@ public final class SpiderConfig {
 		multiWebRange = clamp(multiWebRange, 4, 64);
 		slowMotionTickRate = clamp(slowMotionTickRate, 1, 20);
 		slowMotionSeconds = clamp(slowMotionSeconds, 0.5, 20);
+		spiderJumpStrength = clamp(spiderJumpStrength, 0.1, 3.0);
+		slamDamage = clamp(slamDamage, 0, 100);
+		slamRadius = clamp(slamRadius, 1, 16);
+		tornadoDurationTicks = (int) clamp(tornadoDurationTicks, 10, 400);
+		tornadoRadius = clamp(tornadoRadius, 2, 16);
+		tornadoDamage = clamp(tornadoDamage, 0, 20);
 		ropeThickness = clamp(ropeThickness, 0.01, 0.2);
 		suitHelmetArmor = clamp(suitHelmetArmor, 0, 10);
 		suitChestplateArmor = clamp(suitChestplateArmor, 0, 20);
@@ -255,6 +273,9 @@ public final class SpiderConfig {
 		if (slowMotion == null) slowMotion = new AbilityCfg(900, 20);
 		if (wallLaunch == null) wallLaunch = new AbilityCfg(50, 10);
 		if (multiWeb == null) multiWeb = new AbilityCfg(160, 22);
+		if (spiderJump == null) spiderJump = new AbilityCfg(40, 8);
+		if (webSlam == null) webSlam = new AbilityCfg(120, 18);
+		if (webTornado == null) webTornado = new AbilityCfg(300, 28);
 	}
 
 	private static double clamp(double v, double lo, double hi) {

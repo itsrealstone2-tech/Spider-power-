@@ -63,7 +63,7 @@ public final class AbilityEffects {
 		level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y + 0.2, at.z, 1, 0, 0, 0, 0);
 		WebEffects.burst(level, at.add(0, 0.3, 0), 50, r * 0.35);
 		level.playSound(null, at.x, at.y, at.z, ModSounds.WEB_LAND, SoundSource.PLAYERS, 1.3F, 0.6F);
-		level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.PLAYERS, 0.6F, 1.3F);
+		level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE, SoundSource.PLAYERS, 0.6F, 1.3F);
 	}
 
 	/**
