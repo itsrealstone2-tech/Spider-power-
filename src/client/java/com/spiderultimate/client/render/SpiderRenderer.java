@@ -3,6 +3,7 @@ package com.spiderultimate.client.render;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.spiderultimate.client.ClientState;
 import com.spiderultimate.client.ClientUtil;
+import com.spiderultimate.client.SpiderSense;
 import com.spiderultimate.common.MotionMode;
 import com.spiderultimate.common.PoseData;
 import com.spiderultimate.config.SpiderConfig;
@@ -14,11 +15,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4fc;
 
+import java.util.HashMap;
 import java.util.Map;
 
 /** Draws the web threads, the flying webs, the web impacts, web wings and the web shield into the world. */
 public final class SpiderRenderer {
 	private static final QuadBatch BATCH = new QuadBatch();
+	/** When each shielded player was first seen with the shield on, so the dome can grow open. */
+	private static final Map<Integer, Double> SHIELD_START = new HashMap<>();
 
 	private SpiderRenderer() {
 	}
@@ -63,6 +67,9 @@ public final class SpiderRenderer {
 		if (c.webSplats) {
 			WebSplats.render(BATCH, m, cam, partial, time);
 		}
+		if (c.cinematicEffects) {
+			senseWorld(mc, m, cam, partial, time, c);
+		}
 		ms.popPose();
 		BATCH.flush(mc);
 	}
@@ -91,7 +98,10 @@ public final class SpiderRenderer {
 			wings(m, cam, ent, partial, Math.max(glide, (pose.flags & MotionMode.FLAG_WINGS) != 0 ? 0.3F : 0.0F));
 		}
 		if ((pose.flags & MotionMode.FLAG_SHIELD) != 0) {
-			shield(mc, m, cam, ent, partial);
+			double start = SHIELD_START.computeIfAbsent(ent.getId(), k -> time);
+			shield(m, cam, ent, partial, time, Math.min(1.0, (time - start) / 7.0), fp);
+		} else {
+			SHIELD_START.remove(ent.getId());
 		}
 	}
 
@@ -272,6 +282,14 @@ public final class SpiderRenderer {
 
 	// ------------------------------------------------------------------ wings and shield
 
+	private static Vec3 mix(Vec3 a, Vec3 b, double t) {
+		return a.add(b.subtract(a).scale(t));
+	}
+
+	/**
+	 * Web wings: a membrane of webbing between the shoulder and a trailing edge, held open by six spokes, with two
+	 * scalloped threads across it like the cross threads of a real web. The tips flutter a little.
+	 */
 	private static void wings(Matrix4fc m, Vec3 cam, Entity ent, float partial, float open) {
 		Vec3 pos = ent.getPosition(partial).add(0, ent.getBbHeight() * 0.68, 0);
 		Vec3 look = ent.getViewVector(partial);
@@ -279,51 +297,142 @@ public final class SpiderRenderer {
 		fwd = fwd.lengthSqr() < 1.0E-6 ? new Vec3(0, 0, 1) : fwd.normalize();
 		Vec3 right = fwd.cross(new Vec3(0, 1, 0)).normalize();
 		float span = 1.9F * open;
+		double flutter = Math.sin((ent.tickCount + partial) * 0.5) * 0.07 * open;
+		final int spokes = 6;
 		for (int side = -1; side <= 1; side += 2) {
 			Vec3 shoulder = pos.add(right.scale(0.22 * side)).add(fwd.scale(-0.1));
-			Vec3 tip = pos.add(right.scale(span * side)).add(fwd.scale(-0.55 * open)).add(0, 0.12 * open, 0);
-			Vec3 tipBack = pos.add(right.scale(span * 0.7 * side)).add(fwd.scale(-1.5 * open)).add(0, -0.2 * open, 0);
+			Vec3 tip = pos.add(right.scale(span * side)).add(fwd.scale(-0.55 * open)).add(0, 0.12 * open + flutter, 0);
+			Vec3 tipBack = pos.add(right.scale(span * 0.7 * side)).add(fwd.scale(-1.5 * open)).add(0, -0.2 * open + flutter * 1.4, 0);
 			Vec3 hip = pos.add(right.scale(0.2 * side)).add(fwd.scale(-0.55)).add(0, -0.7, 0);
-			BATCH.quad(m,
-				(float) shoulder.x, (float) shoulder.y, (float) shoulder.z,
-				(float) tip.x, (float) tip.y, (float) tip.z,
-				(float) tipBack.x, (float) tipBack.y, (float) tipBack.z,
-				(float) hip.x, (float) hip.y, (float) hip.z,
-				0.85F, 0.93F, 1.0F, 0.38F);
-			// webbing: spokes from the shoulder to the trailing edge
-			for (int k = 0; k <= 3; k++) {
-				double u = k / 3.0;
-				Vec3 edge = tipBack.add(hip.subtract(tipBack).scale(u));
-				spoke(m, cam, shoulder, edge);
+			// the trailing edge runs tip -> tipBack -> hip; the spokes end on it
+			Vec3[] edge = new Vec3[spokes];
+			for (int k = 0; k < spokes; k++) {
+				double u = k / (double) (spokes - 1);
+				edge[k] = u < 0.4 ? mix(tip, tipBack, u / 0.4) : mix(tipBack, hip, (u - 0.4) / 0.6);
 			}
-			spoke(m, cam, tip, tipBack);
+			for (int k = 0; k + 1 < spokes; k++) {
+				BATCH.quad(m,
+					(float) shoulder.x, (float) shoulder.y, (float) shoulder.z,
+					(float) edge[k].x, (float) edge[k].y, (float) edge[k].z,
+					(float) edge[k + 1].x, (float) edge[k + 1].y, (float) edge[k + 1].z,
+					(float) shoulder.x, (float) shoulder.y, (float) shoulder.z,
+					0.85F, 0.93F, 1.0F, 0.30F);
+			}
+			for (int k = 0; k < spokes; k++) {
+				strip(m, cam, shoulder, edge[k], k == 0 || k == spokes - 1 ? 0.05F : 0.03F, 1.0F, 1.0F, 1.0F, 0.9F);
+			}
+			for (int k = 0; k + 1 < spokes; k++) {
+				strip(m, cam, edge[k], edge[k + 1], 0.045F, 1.0F, 1.0F, 1.0F, 0.9F);
+			}
+			// two scalloped cross threads: each sags towards the shoulder between two spokes
+			for (double f : new double[] {0.5, 0.78}) {
+				for (int k = 0; k + 1 < spokes; k++) {
+					Vec3 a = mix(shoulder, edge[k], f);
+					Vec3 b = mix(shoulder, edge[k + 1], f);
+					Vec3 mid = mix(mix(a, b, 0.5), shoulder, 0.09);
+					strip(m, cam, a, mid, 0.022F, 1.0F, 1.0F, 1.0F, 0.75F);
+					strip(m, cam, mid, b, 0.022F, 1.0F, 1.0F, 1.0F, 0.75F);
+				}
+			}
 		}
 	}
 
-	private static void spoke(Matrix4fc m, Vec3 cam, Vec3 a, Vec3 b) {
-		strip(m, cam, a, b, 0.03F, 1.0F, 1.0F, 1.0F, 0.85F);
+	/** A point on the dome: polar angle from the top, azimuth around it. */
+	private static Vec3 dome(Vec3 c, double r, double theta, double phi) {
+		double s = Math.sin(theta);
+		return new Vec3(c.x + r * s * Math.cos(phi), c.y + r * Math.cos(theta), c.z + r * s * Math.sin(phi));
 	}
 
-	private static void shield(Minecraft mc, Matrix4fc m, Vec3 cam, Entity ent, float partial) {
+	/**
+	 * Web shield: a sphere of web around the player. Twelve meridians and six latitude threads, every thread between two
+	 * meridians sags inwards like a spider web, and the glass-like panels between them shimmer. It grows open when the
+	 * shield starts and the radius breathes a little.
+	 */
+	private static void shield(Matrix4fc m, Vec3 cam, Entity ent, float partial, double time, double grow, boolean fp) {
 		Vec3 center = ent.getPosition(partial).add(0, ent.getBbHeight() * 0.5, 0);
-		double t = (mc.level.getGameTime() + partial) * 0.06;
-		double radius = 1.25;
-		int segs = 28;
-		for (int ring = 0; ring < 3; ring++) {
-			double tilt = t + ring * Math.PI / 3.0;
-			Vec3 u = new Vec3(1, 0, 0);
-			Vec3 v = new Vec3(0, Math.cos(tilt), Math.sin(tilt));
-			if (ring == 0) {
-				u = new Vec3(Math.cos(t), 0, -Math.sin(t));
-				v = new Vec3(Math.sin(t), 0, Math.cos(t));
+		double ease = 1.0 - (1.0 - grow) * (1.0 - grow);
+		double radius = 1.35 * ease * (1.0 + 0.015 * Math.sin(time * 0.3));
+		if (radius < 0.05) {
+			return;
+		}
+		final int meridians = 12;
+		final int rings = 6;
+		double spin = time * 0.03;
+		float fill = fp ? 0.4F : 1.0F;
+		for (int j = 0; j <= rings; j++) {
+			double t0 = Math.PI * j / (rings + 1);
+			double t1 = Math.PI * (j + 1) / (rings + 1);
+			for (int i = 0; i < meridians; i++) {
+				double p0 = spin + i * Math.PI * 2.0 / meridians;
+				double p1 = spin + (i + 1) * Math.PI * 2.0 / meridians;
+				Vec3 a = dome(center, radius, t0, p0);
+				Vec3 b = dome(center, radius, t0, p1);
+				Vec3 c2 = dome(center, radius, t1, p1);
+				Vec3 d = dome(center, radius, t1, p0);
+				float shimmer = (float) (0.06 + 0.05 * Math.sin(time * 0.22 + i * 0.7 + j * 0.9));
+				BATCH.quad(m,
+					(float) a.x, (float) a.y, (float) a.z, (float) b.x, (float) b.y, (float) b.z,
+					(float) c2.x, (float) c2.y, (float) c2.z, (float) d.x, (float) d.y, (float) d.z,
+					0.55F, 0.85F, 1.0F, shimmer * fill);
+				// meridian thread from this ring to the next
+				strip(m, cam, a, d, 0.035F, 0.9F, 0.97F, 1.0F, 0.75F);
 			}
-			Vec3 prev = center.add(u.scale(radius));
+		}
+		for (int j = 1; j <= rings; j++) {
+			double theta = Math.PI * j / (rings + 1);
+			for (int i = 0; i < meridians; i++) {
+				double p0 = spin + i * Math.PI * 2.0 / meridians;
+				double p1 = spin + (i + 1) * Math.PI * 2.0 / meridians;
+				Vec3 a = dome(center, radius, theta, p0);
+				Vec3 b = dome(center, radius, theta, p1);
+				Vec3 mid = dome(center, radius * 0.93, theta, (p0 + p1) * 0.5);
+				strip(m, cam, a, mid, 0.03F, 0.9F, 0.97F, 1.0F, 0.75F);
+				strip(m, cam, mid, b, 0.03F, 0.9F, 0.97F, 1.0F, 0.75F);
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ spider sense
+
+	/**
+	 * Spider sense in the world: a red ring that spreads from the player's feet when the sense fires, and a small
+	 * chevron floating next to the player that points towards every threat in range.
+	 */
+	private static void senseWorld(Minecraft mc, Matrix4fc m, Vec3 cam, float partial, double time, SpiderConfig c) {
+		if (!c.spiderSense || !ClientState.senseOn || mc.player == null) {
+			return;
+		}
+		Entity p = mc.player;
+		Vec3 feet = p.getPosition(partial).add(0, 0.05, 0);
+		if (SpiderSense.flash > 0) {
+			double k = Math.max(0.0, Math.min(1.0, 1.0 - (SpiderSense.flash - partial) / 14.0));
+			double radius = 0.7 + k * 4.5;
+			float alpha = (float) (0.75 * (1.0 - k));
+			float width = (float) (0.16 - 0.10 * k);
+			final int segs = 40;
+			Vec3 prev = feet.add(radius, 0, 0);
 			for (int i = 1; i <= segs; i++) {
 				double a = i * Math.PI * 2.0 / segs;
-				Vec3 p = center.add(u.scale(Math.cos(a) * radius)).add(v.scale(Math.sin(a) * radius));
-				strip(m, cam, prev, p, 0.05F, 0.85F, 0.95F, 1.0F, 0.55F);
-				prev = p;
+				Vec3 q = feet.add(Math.cos(a) * radius, 0, Math.sin(a) * radius);
+				strip(m, cam, prev, q, width, 1.0F, 0.2F, 0.15F, alpha);
+				prev = q;
 			}
+		}
+		for (SpiderSense.Threat t : SpiderSense.threats) {
+			Vec3 d = new Vec3(t.pos().x - p.getX(), 0, t.pos().z - p.getZ());
+			if (d.lengthSqr() < 1.0E-4) {
+				continue;
+			}
+			d = d.normalize();
+			Vec3 side = new Vec3(-d.z, 0, d.x);
+			Vec3 center = p.getPosition(partial).add(0, 0.9, 0).add(d.scale(1.45));
+			Vec3 tip = center.add(d.scale(0.28));
+			Vec3 l = center.add(d.scale(-0.08)).add(side.scale(0.26));
+			Vec3 r = center.add(d.scale(-0.08)).add(side.scale(-0.26));
+			float alpha = (float) (0.55 + 0.3 * Math.sin(time * 0.5));
+			float g = t.projectile() ? 0.55F : 0.15F;
+			strip(m, cam, tip, l, 0.07F, 1.0F, g, 0.1F, alpha);
+			strip(m, cam, tip, r, 0.07F, 1.0F, g, 0.1F, alpha);
 		}
 	}
 
