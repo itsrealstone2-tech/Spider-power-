@@ -1,5 +1,6 @@
 package com.spiderultimate.client;
 
+import com.spiderultimate.client.render.WebSplats;
 import com.spiderultimate.common.Ability;
 import com.spiderultimate.common.MotionMode;
 import com.spiderultimate.common.PoseData;
@@ -49,8 +50,12 @@ public final class ClientState {
 		public final int slot;
 		public boolean cancelled;
 		public boolean handled;
-		/** Surface normal at the target (local ropes only). */
+		/** Surface normal at the target (blocks only). */
 		public V3 normal = V3.UP;
+		/** True when the web ends on the face of a block: a large web is drawn there when it arrives. */
+		public boolean surface;
+		/** Size of that web relative to the configured radius. */
+		public float splatScale = 1.0F;
 
 		public FlyingWeb(int entityId, boolean left, int mode, V3 target, int duration, int slot) {
 			this.entityId = entityId;
@@ -74,6 +79,12 @@ public final class ClientState {
 		public int lastUpdate;
 		public int shotTick = -1000;
 		public boolean shotLeft;
+		/** Age at which each hand fired last, so that two hands can animate on their own. */
+		public int shotTickLeft = -1000;
+		public int shotTickRight = -1000;
+		/** Body yaw (degrees) that the renderer used for this player the last time it was drawn. */
+		public float bodyYaw;
+		public boolean hasBodyYaw;
 		// smoothed crawl orientation for rendering
 		public V3 normal = V3.UP;
 		public V3 prevNormal = V3.UP;
@@ -109,6 +120,7 @@ public final class ClientState {
 		wingsOn = false;
 		flying.clear();
 		remote.clear();
+		WebSplats.clear();
 		localPose.motion = MotionMode.NONE;
 		localPose.flags = 0;
 		localPose.anchor[0] = null;

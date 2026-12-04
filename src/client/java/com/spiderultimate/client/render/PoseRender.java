@@ -1,13 +1,16 @@
 package com.spiderultimate.client.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.spiderultimate.client.ArmAim;
 import com.spiderultimate.client.ClientState;
+import com.spiderultimate.client.ClientUtil;
 import com.spiderultimate.client.MotionController;
 import com.spiderultimate.common.MotionMode;
 import com.spiderultimate.common.PoseData;
 import com.spiderultimate.config.SpiderConfig;
 import com.spiderultimate.physics.V3;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.util.Mth;
@@ -19,8 +22,8 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 /**
- * Pose and orientation of player models: crawling on walls and ceilings, gliding, air tricks, arms that hold the
- * web. The mixins call these methods; the numbers come from {@link PoseData} (local or relayed by the server).
+ * Pose and orientation of player models: crawling on walls and ceilings, gliding, air tricks, arms that shoot and hold
+ * the web. The mixins call these methods; the numbers come from {@link PoseData} (local or relayed by the server).
  */
 public final class PoseRender {
 	/** What the mixins need to know about one render state. */
@@ -38,9 +41,19 @@ public final class PoseRender {
 		public float speed;
 		public float landing;
 		public float age;
+		/** Ticks since each hand fired (large when it has not fired for a while). */
+		public float shotAgeL = 99.0F;
+		public float shotAgeR = 99.0F;
+		/** Where each arm reaches (world direction) and how strongly; null while it hangs. */
+		public V3 aimL;
+		public V3 aimR;
+		public float reachL;
+		public float reachR;
 	}
 
 	private static final Map<AvatarRenderState, Info> INFO = new WeakHashMap<>();
+	/** Scratch for {@link ArmMath#aim}; the render thread is the only user. */
+	private static final float[] ANGLES = new float[2];
 
 	private PoseRender() {
 	}
@@ -56,15 +69,24 @@ public final class PoseRender {
 			INFO.remove(state);
 			return;
 		}
+		// remember how the body is turned so that the web can start at the real wrist
+		r.bodyYaw = state.bodyRot;
+		r.hasBodyYaw = true;
+
 		boolean local = entity == mc.player;
 		PoseData pose = local ? ClientState.localPose : r.pose;
 		float blend = Mth.lerp(partial, r.prevBlend, r.blend);
 		float glide = Mth.lerp(partial, r.prevGlide, r.glide);
-		float shootAge = r.age - r.shotTick + partial;
-		boolean shooting = shootAge >= 0 && shootAge < 7;
+		float ageL = r.age - r.shotTickLeft + partial;
+		float ageR = r.age - r.shotTickRight + partial;
+		boolean shootingL = ageL >= 0 && ageL < ArmAim.SHOT_WINDOW;
+		boolean shootingR = ageR >= 0 && ageR < ArmAim.SHOT_WINDOW;
 		int anchors = (pose.anchor[0] != null ? 1 : 0) | (pose.anchor[1] != null ? 2 : 0);
 		float landing = local ? MotionController.landingTicks() / 12.0F : 0.0F;
-		if (blend < 0.02F && glide < 0.02F && pose.trick < 0.0F && anchors == 0 && !shooting && landing <= 0.0F) {
+		ArmAim.Reach reachL = ArmAim.reach(entity, true, partial);
+		ArmAim.Reach reachR = ArmAim.reach(entity, false, partial);
+		if (blend < 0.02F && glide < 0.02F && pose.trick < 0.0F && anchors == 0 && !shootingL && !shootingR
+			&& reachL == null && reachR == null && landing <= 0.0F) {
 			INFO.remove(state);
 			return;
 		}
@@ -77,11 +99,22 @@ public final class PoseRender {
 		i.anchors = anchors;
 		i.wallOrCeiling = blend > 0.3F;
 		i.ceiling = i.normal.y < -0.5;
-		i.shoot = shooting ? 1.0F - shootAge / 7.0F : 0.0F;
+		float shootAge = r.age - r.shotTick + partial;
+		i.shoot = shootAge >= 0 && shootAge < ArmAim.SHOT_WINDOW ? 1.0F - shootAge / ArmAim.SHOT_WINDOW : 0.0F;
 		i.shootLeft = r.shotLeft;
 		i.speed = (float) r.speed;
 		i.landing = landing;
 		i.age = state.ageInTicks;
+		i.shotAgeL = ageL;
+		i.shotAgeR = ageR;
+		if (reachL != null) {
+			i.aimL = ClientUtil.v3(reachL.dir());
+			i.reachL = reachL.strength();
+		}
+		if (reachR != null) {
+			i.aimR = ClientUtil.v3(reachR.dir());
+			i.reachR = reachR.strength();
+		}
 		INFO.put(state, i);
 	}
 
@@ -179,30 +212,27 @@ public final class PoseRender {
 			model.rightArm.zRot = 0.9F * i.landing;
 			model.leftArm.zRot = -0.9F * i.landing;
 		}
-		// the arm that holds a web reaches towards where the web went
-		if (i.anchors != 0 && !i.wallOrCeiling) {
-			if ((i.anchors & 1) != 0) {
-				model.leftArm.xRot = -2.35F;
-				model.leftArm.zRot = -0.15F;
-			}
-			if ((i.anchors & 2) != 0) {
-				model.rightArm.xRot = -2.35F;
-				model.rightArm.zRot = 0.15F;
-			}
+		// An arm that shoots or holds a web points at where the web goes: the wrist aims at the target, there is no
+		// item in the hand. A short kick runs up the arm when the web leaves.
+		if (!i.wallOrCeiling && i.glide < 0.3F) {
+			reach(model.leftArm, i.aimL, i.reachL, i.shotAgeL, state, true);
+			reach(model.rightArm, i.aimR, i.reachR, i.shotAgeR, state, false);
 		}
-		if (i.shoot > 0.0F && !i.wallOrCeiling) {
-			// the hand snaps forward as the web leaves, settles into the aiming pose and blends back to the walk
-			float phase = 1.0F - i.shoot;
-			float aimed = -1.6F + 0.15F * Mth.clamp(phase * 2.0F, 0.0F, 1.0F) + state.xRot * 0.0174533F;
-			float fade = Mth.clamp(i.shoot * 3.0F, 0.0F, 1.0F);
-			if (i.shootLeft) {
-				model.leftArm.xRot = Mth.lerp(fade, model.leftArm.xRot, aimed);
-				model.leftArm.zRot = Mth.lerp(fade, model.leftArm.zRot, -0.05F);
-			} else {
-				model.rightArm.xRot = Mth.lerp(fade, model.rightArm.xRot, aimed);
-				model.rightArm.zRot = Mth.lerp(fade, model.rightArm.zRot, 0.05F);
-			}
+	}
+
+	private static void reach(ModelPart arm, V3 aim, float strength, float shotAge, AvatarRenderState state, boolean left) {
+		if (aim == null || strength <= 0.0F) {
+			return;
 		}
+		ArmMath.aim(state.bodyRot, aim.x, aim.y, aim.z, ANGLES);
+		float kick = 0.0F;
+		if (shotAge >= 0.0F && shotAge < 3.0F) {
+			float k = 1.0F - shotAge / 3.0F;
+			kick = k * k;
+		}
+		arm.xRot = Mth.lerp(strength, arm.xRot, ANGLES[0] - 0.38F * kick);
+		arm.yRot = Mth.lerp(strength, arm.yRot, ANGLES[1]);
+		arm.zRot = Mth.lerp(strength, arm.zRot, left ? -0.03F : 0.03F);
 	}
 
 	public static void clear() {
