@@ -94,6 +94,13 @@ public final class ClientState {
 		public float prevBlend;
 		public float glide;
 		public float prevGlide;
+		/** Smoothed 0..1 weights of the swing, zip and perch (resting on a wall) poses. */
+		public float swing;
+		public float prevSwing;
+		public float zip;
+		public float prevZip;
+		public float perch;
+		public float prevPerch;
 		public float trickSpin;
 		public int age;
 		/** Smoothed speed in blocks per tick (for limb animation). */
@@ -167,6 +174,9 @@ public final class ClientState {
 		r.prevHead = r.head;
 		r.prevBlend = r.blend;
 		r.prevGlide = r.glide;
+		r.prevSwing = r.swing;
+		r.prevZip = r.zip;
+		r.prevPerch = r.perch;
 		boolean crawl = p.motion == MotionMode.WALL || p.motion == MotionMode.CEILING;
 		V3 targetN = crawl ? p.normal().normalize() : V3.UP;
 		V3 targetH = crawl ? p.head().normalize() : V3.UP;
@@ -180,6 +190,10 @@ public final class ClientState {
 		r.blend += ((crawl ? 1.0F : 0.0F) - r.blend) * 0.3F;
 		boolean glide = p.motion == MotionMode.GLIDE;
 		r.glide += ((glide ? 1.0F : 0.0F) - r.glide) * 0.25F;
+		r.swing += ((p.motion == MotionMode.SWING ? 1.0F : 0.0F) - r.swing) * 0.3F;
+		r.zip += ((p.motion == MotionMode.ZIP ? 1.0F : 0.0F) - r.zip) * 0.35F;
+		boolean resting = crawl && r.speed < 0.012;
+		r.perch += ((resting ? 1.0F : 0.0F) - r.perch) * 0.12F;
 		if (p.trick >= 0.0F) {
 			r.trickSpin = p.trick;
 		}
