@@ -59,6 +59,10 @@ public final class MotionController {
 	private static boolean jumpWasDown;
 	private static int trickTicks;
 	private static int landingTicks;
+	/** Web Slam: waiting for the apex of the hop, then diving; and remembering that the landing is a slam. */
+	private static boolean slamDive;
+	private static boolean slamLanding;
+	private static double slamSpeed = 2.0;
 	private static int tickCounter;
 	private static boolean lastSentActive;
 	private static int lastSentTick;
@@ -113,6 +117,8 @@ public final class MotionController {
 		zipAnchor = null;
 		trickTicks = 0;
 		landingTicks = 0;
+		slamDive = false;
+		slamLanding = false;
 		lastSentActive = false;
 		ClientState.reset();
 	}
@@ -286,6 +292,8 @@ public final class MotionController {
 		if (p == null || !canControl(p)) {
 			return;
 		}
+		slamDive = false;
+		slamLanding = false;
 		V3 ref = ClientUtil.bodyRef(p);
 		double dist = ref.distanceTo(anchor);
 		if (isCrawling()) {
@@ -392,6 +400,63 @@ public final class MotionController {
 		return true;
 	}
 
+	/**
+	 * Spider Jump: a big leap from wherever the player is (ground, wall, ceiling, rope, wings), straight up with a
+	 * little forward momentum. {@code power} is the upward speed in blocks per tick.
+	 */
+	public static boolean spiderJump(Minecraft mc, double power) {
+		LocalPlayer p = mc.player;
+		if (p == null || !canControl(p)) {
+			return false;
+		}
+		V3 current;
+		if (isCrawling()) {
+			current = V3.ZERO;
+		} else if (mode == MotionMode.NONE) {
+			current = ClientUtil.v3(p.getDeltaMovement());
+		} else {
+			current = vel;
+		}
+		if (mode == MotionMode.SWING || mode == MotionMode.ZIP) {
+			release(mc, 3, false, true);
+		}
+		ClientState.wingsOn = false;
+		V3 look = CrawlMath.forwardFromYaw(p.getYRot());
+		vel = new V3(current.x * 0.5 + look.x * 0.12, power, current.z * 0.5 + look.z * 0.12);
+		enterAir(p);
+		attachCooldown = 6;
+		fx(mc, p, 0);
+		return true;
+	}
+
+	/**
+	 * Web Slam: from the ground the player hops first, then dives at {@code speed} blocks per tick from the top of the
+	 * hop; from the air the dive starts at once. The shockwave is made by the server when the player lands.
+	 */
+	public static boolean slam(Minecraft mc, double speed) {
+		LocalPlayer p = mc.player;
+		if (p == null || !canControl(p)) {
+			return false;
+		}
+		if (mode == MotionMode.SWING || mode == MotionMode.ZIP) {
+			release(mc, 3, false, true);
+		} else if (isCrawling()) {
+			vel = V3.ZERO;
+			enterAir(p);
+		} else if (mode == MotionMode.GLIDE) {
+			ClientState.wingsOn = false;
+			enterAir(p);
+		} else if (mode == MotionMode.NONE) {
+			vel = p.onGround() ? new V3(0, 0.62, 0) : ClientUtil.v3(p.getDeltaMovement());
+			enterAir(p);
+		}
+		slamSpeed = speed;
+		slamDive = true;
+		slamLanding = true;
+		attachCooldown = 10;
+		return true;
+	}
+
 	/** Server refused something: drop the ropes it names. */
 	public static void onDeny(Minecraft mc, ModPackets.Deny d) {
 		if (d.slotMask() != 0) {
@@ -447,6 +512,11 @@ public final class MotionController {
 	// ====================================================================== free flight and glide
 
 	private static void stepAir(Minecraft mc, LocalPlayer p, SpiderConfig c, boolean jumpPressed) {
+		if (slamDive && vel.y < 0.12) {
+			// top of the hop (or already falling): dive
+			vel = new V3(vel.x * 0.25, -slamSpeed, vel.z * 0.25);
+			slamDive = false;
+		}
 		if (airTicks > 5 && ClientState.wingsOn && c.webWings && canGlide()) {
 			mode = MotionMode.GLIDE;
 			stepGlide(mc, p, c, false);
@@ -484,19 +554,25 @@ public final class MotionController {
 	/** Touching down: hand the momentum back to vanilla and show the landing. */
 	private static void land(Minecraft mc, LocalPlayer p) {
 		double impact = -vel.y;
+		boolean slammed = slamLanding;
+		slamLanding = false;
+		slamDive = false;
 		mode = MotionMode.NONE;
 		controlling = false;
 		V3 keep = new V3(vel.x * 0.6, 0, vel.z * 0.6);
 		p.setDeltaMovement(keep.x, keep.y, keep.z);
 		vel = V3.ZERO;
 		ClientState.wingsOn = false;
-		if (impact > 0.9 && SpiderConfig.get().cinematicEffects) {
+		if ((impact > 0.9 || slammed) && SpiderConfig.get().cinematicEffects) {
 			landingTicks = 12;
 			Vec3 at = p.position();
-			for (int i = 0; i < 18; i++) {
-				double a = i * (Math.PI * 2 / 18);
-				mc.level.addParticle(ParticleTypes.POOF, at.x + Math.cos(a) * 0.5, at.y + 0.1, at.z + Math.sin(a) * 0.5,
-					Math.cos(a) * 0.15, 0.02, Math.sin(a) * 0.15);
+			int n = slammed ? 36 : 18;
+			double radius = slammed ? 1.1 : 0.5;
+			double speed = slammed ? 0.3 : 0.15;
+			for (int i = 0; i < n; i++) {
+				double a = i * (Math.PI * 2 / n);
+				mc.level.addParticle(ParticleTypes.POOF, at.x + Math.cos(a) * radius, at.y + 0.1, at.z + Math.sin(a) * radius,
+					Math.cos(a) * speed, 0.02, Math.sin(a) * speed);
 			}
 		}
 	}
@@ -507,6 +583,8 @@ public final class MotionController {
 		ropes[0] = null;
 		ropes[1] = null;
 		zipAnchor = null;
+		slamDive = false;
+		slamLanding = false;
 		if (had && notify && ClientState.serverHasMod) {
 			ClientPlayNetworking.send(new ModPackets.Release(3, false));
 		}
@@ -567,6 +645,8 @@ public final class MotionController {
 
 	private static void beginCrawl(Minecraft mc, LocalPlayer p, V3 normal) {
 		boolean was = isCrawling();
+		slamDive = false;
+		slamLanding = false;
 		crawlNormal = normal;
 		crawlHead = CrawlMath.isCeiling(normal) ? CrawlMath.forwardFromYaw(p.getYRot()) : V3.UP;
 		mode = CrawlMath.isCeiling(normal) ? MotionMode.CEILING : MotionMode.WALL;
@@ -679,7 +759,8 @@ public final class MotionController {
 		PoseData lp = ClientState.localPose;
 		lp.motion = mode;
 		lp.flags = (mode == MotionMode.GLIDE ? MotionMode.FLAG_WINGS : 0)
-			| (ClientState.cooldowns[PlayerData.CD_SHIELD] > 0 ? MotionMode.FLAG_SHIELD : 0);
+			| (ClientState.cooldowns[PlayerData.CD_SHIELD] > 0 ? MotionMode.FLAG_SHIELD : 0)
+			| (ClientState.cooldowns[PlayerData.CD_TORNADO] > 0 ? MotionMode.FLAG_TORNADO : 0);
 		lp.vx = (float) vel.x;
 		lp.vy = (float) vel.y;
 		lp.vz = (float) vel.z;
@@ -696,12 +777,14 @@ public final class MotionController {
 		if (!ClientState.serverHasMod) {
 			return;
 		}
-		boolean active = (lp.flags & ~MotionMode.FLAG_SHIELD) != 0 || lp.motion != MotionMode.NONE || lp.trick >= 0.0F
+		// the shield and the tornado belong to the server: it adds those flags itself
+		final int serverOwned = MotionMode.FLAG_SHIELD | MotionMode.FLAG_TORNADO;
+		boolean active = (lp.flags & ~serverOwned) != 0 || lp.motion != MotionMode.NONE || lp.trick >= 0.0F
 			|| lp.anchor[0] != null || lp.anchor[1] != null;
 		if (active || lastSentActive) {
 			if (tickCounter - lastSentTick >= 2 || active != lastSentActive) {
 				PoseData out = lp.copy();
-				out.flags &= ~MotionMode.FLAG_SHIELD;
+				out.flags &= ~serverOwned;
 				ClientPlayNetworking.send(new ModPackets.PoseUpdate(out));
 				lastSentTick = tickCounter;
 				lastSentActive = active;

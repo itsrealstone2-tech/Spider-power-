@@ -75,6 +75,12 @@ public final class Abilities {
 				ok = true;
 			}
 			case WALL_LAUNCH -> ok = MotionController.wallLaunch(mc, 1.5);
+			case SPIDER_JUMP -> ok = MotionController.spiderJump(mc, 0.95 * c.spiderJumpStrength);
+			case WEB_SLAM -> ok = MotionController.slam(mc, 2.0);
+			case WEB_TORNADO -> {
+				ClientState.cooldowns[PlayerData.CD_TORNADO] = c.tornadoDurationTicks;
+				ok = true;
+			}
 			default -> ok = true;
 		}
 		if (!ok) {
