@@ -103,6 +103,11 @@ public final class SpiderRenderer {
 		} else {
 			SHIELD_START.remove(ent.getId());
 		}
+		if ((pose.flags & MotionMode.FLAG_TORNADO) != 0) {
+			TornadoRender.draw(BATCH, m, cam, ent, partial, time, c);
+		} else {
+			TornadoRender.forget(ent.getId());
+		}
 	}
 
 	// ------------------------------------------------------------------ webs
