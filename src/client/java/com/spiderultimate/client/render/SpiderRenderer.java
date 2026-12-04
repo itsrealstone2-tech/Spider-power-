@@ -16,7 +16,7 @@ import org.joml.Matrix4fc;
 
 import java.util.Map;
 
-/** Draws the web threads, the flying webs, web wings and the web shield into the world. */
+/** Draws the web threads, the flying webs, the web impacts, web wings and the web shield into the world. */
 public final class SpiderRenderer {
 	private static final QuadBatch BATCH = new QuadBatch();
 
@@ -51,34 +51,39 @@ public final class SpiderRenderer {
 		}
 		for (ClientState.FlyingWeb w : ClientState.flying) {
 			Entity shooter = mc.level.getEntity(w.entityId);
-			if (shooter == null || w.cancelled) {
-				continue;
+			if (shooter == null || w.cancelled || w.handled) {
+				continue; // once it arrived, the rope (pose) and the impact web (WebSplats) take over
 			}
-			// the web of an arrived local rope is drawn by the pose, not here
-			if (w.handled && w.slot >= 0) {
-				continue;
-			}
-			Vec3 from = ClientUtil.handPos(shooter, w.left, partial);
+			Vec3 from = ClientUtil.handPos(shooter, w.left, partial, firstPerson(mc, cam, shooter, partial));
 			Vec3 to = ClientUtil.vec(w.target);
 			float t = w.progress(partial);
 			Vec3 tip = from.add(to.subtract(from).scale(t));
-			flyingWeb(m, cam, from, tip, time, (float) c.ropeThickness);
+			flyingWeb(m, cam, from, tip, t, time, (float) c.ropeThickness);
+		}
+		if (c.webSplats) {
+			WebSplats.render(BATCH, m, cam, partial, time);
 		}
 		ms.popPose();
 		BATCH.flush(mc);
 	}
 
+	/** The camera sits in the head of the local player: the web starts at the lower corner of the screen. */
+	private static boolean firstPerson(Minecraft mc, Vec3 cam, Entity ent, float partial) {
+		return ent == mc.player && cam.distanceToSqr(ent.getEyePosition(partial)) < 1.0;
+	}
+
 	private static void drawPlayer(Minecraft mc, Matrix4fc m, Vec3 cam, Entity ent, PoseData pose, float partial,
 								   double time, SpiderConfig c) {
+		boolean fp = firstPerson(mc, cam, ent, partial);
 		for (int slot = 0; slot < 2; slot++) {
 			V3 a = pose.anchor[slot];
 			if (a == null) {
 				continue;
 			}
-			Vec3 hand = ClientUtil.handPos(ent, slot == 0, partial);
+			Vec3 hand = ClientUtil.handPos(ent, slot == 0, partial, fp);
 			Vec3 anchor = ClientUtil.vec(a);
 			double slack = pose.motion == MotionMode.SWING ? 0.0 : 0.2;
-			attachedWeb(m, cam, hand, anchor, slack, (float) c.ropeThickness, time + slot * 1.7);
+			attachedWeb(m, cam, hand, anchor, slack, (float) c.ropeThickness, time + slot * 1.7, !c.webSplats);
 		}
 		ClientState.Remote r = ClientState.remote.get(ent.getId());
 		float glide = r == null ? 0.0F : r.prevGlide + (r.glide - r.prevGlide) * partial;
@@ -93,10 +98,12 @@ public final class SpiderRenderer {
 	// ------------------------------------------------------------------ webs
 
 	/**
-	 * A web on its way: a web-ball that turns at the tip, and a thread that twists back to the hand.
-	 * It is never a plain straight line.
+	 * A web on its way. Three fine strands screw around each other from the wrist to the head (thin at the wrist,
+	 * wide at the head), and the head is a spinning web net that opens while it flies: spokes bent backwards like a
+	 * parachute, two scalloped rings, a bright hub and a few motion streaks. When it lands, the net becomes the large
+	 * web of {@link WebSplats}. It is never a plain straight line.
 	 */
-	private static void flyingWeb(Matrix4fc m, Vec3 cam, Vec3 from, Vec3 tip, double time, float thickness) {
+	private static void flyingWeb(Matrix4fc m, Vec3 cam, Vec3 from, Vec3 tip, float progress, double time, float thickness) {
 		Vec3 d = tip.subtract(from);
 		double len = d.length();
 		if (len < 0.05) {
@@ -105,49 +112,79 @@ public final class SpiderRenderer {
 		Vec3 dir = d.scale(1.0 / len);
 		Vec3 u = perpendicular(dir);
 		Vec3 v = dir.cross(u);
-		double spin = time * 0.55; // the web turns while it flies
-		double turns = Math.max(1.0, len * 0.25);
-		int n = Math.max(8, Math.min(40, (int) (len * 3.0)));
-		Vec3 prevA = null;
-		Vec3 prevB = null;
-		for (int i = 0; i <= n; i++) {
-			double s = i / (double) n; // 0 at the hand, 1 at the tip
-			double r = 0.055 * (0.35 + 0.65 * s); // thin at the hand, full at the tip
-			double ang = spin + s * turns * Math.PI * 2.0;
-			Vec3 axis = from.add(d.scale(s));
-			Vec3 a = axis.add(u.scale(Math.cos(ang) * r)).add(v.scale(Math.sin(ang) * r));
-			Vec3 b = axis.add(u.scale(-Math.cos(ang) * r)).add(v.scale(-Math.sin(ang) * r));
-			if (prevA != null) {
-				strip(m, cam, prevA, a, thickness * 0.8F, 0.85F, 0.95F, 1.0F, 0.9F);
-				strip(m, cam, prevB, b, thickness * 0.8F, 0.85F, 0.95F, 1.0F, 0.9F);
+		double spin = time * 1.1; // radians per tick: about three and a half turns a second
+		double open = easeOut(Math.min(1.0, progress * 1.4));
+		double headRadius = 0.10 + 0.50 * open;
+
+		int n = Math.max(8, Math.min(40, (int) (len * 2.5)));
+		double turns = Math.max(1.5, len * 0.35);
+		for (int strand = 0; strand < 3; strand++) {
+			double phase = spin + strand * Math.PI * 2.0 / 3.0;
+			Vec3 prev = null;
+			for (int i = 0; i <= n; i++) {
+				double s = i / (double) n; // 0 at the wrist, 1 at the head
+				double rad = 0.012 + 0.07 * Math.pow(s, 1.4) * (0.6 + 0.4 * open);
+				double ang = phase - s * turns * Math.PI * 2.0;
+				Vec3 p = from.add(d.scale(s)).add(u.scale(Math.cos(ang) * rad)).add(v.scale(Math.sin(ang) * rad));
+				if (prev != null) {
+					strip(m, cam, prev, p, thickness * 0.75F, 0.92F, 0.96F, 1.0F, 0.9F);
+				}
+				prev = p;
 			}
-			prevA = a;
-			prevB = b;
 		}
-		webBall(m, cam, tip, dir, u, v, spin, thickness);
+		webNet(m, cam, tip, dir, u, v, spin * 1.6, headRadius, thickness);
 	}
 
-	/** The front of a flying web: a turning burst of strands with a soft glow. */
-	private static void webBall(Matrix4fc m, Vec3 cam, Vec3 tip, Vec3 dir, Vec3 u, Vec3 v, double spin, float thickness) {
-		strip(m, cam, tip.subtract(dir.scale(0.04)), tip.add(dir.scale(0.04)), 0.34F, 0.75F, 0.9F, 1.0F, 0.22F);
-		for (int k = 0; k < 6; k++) {
-			double a = spin * 1.6 + k * Math.PI / 3.0;
-			Vec3 spoke = u.scale(Math.cos(a)).add(v.scale(Math.sin(a)));
-			strip(m, cam, tip, tip.add(spoke.scale(0.15)), thickness * 0.9F, 1.0F, 1.0F, 1.0F, 0.95F);
+	/** The head of a flying web: a turning net, cupped backwards. */
+	private static void webNet(Matrix4fc m, Vec3 cam, Vec3 tip, Vec3 dir, Vec3 u, Vec3 v, double spin, double radius, float thickness) {
+		final int k = 8;
+		double cup = radius * 0.6;
+		Vec3[] radial = new Vec3[k];
+		for (int i = 0; i < k; i++) {
+			double a = spin + i * Math.PI * 2.0 / k;
+			radial[i] = u.scale(Math.cos(a)).add(v.scale(Math.sin(a)));
 		}
-		for (int k = 0; k < 3; k++) {
-			double a = -spin * 1.1 + k * Math.PI * 2.0 / 3.0;
-			Vec3 spoke = u.scale(Math.cos(a)).add(dir.scale(Math.sin(a) * 0.7)).add(v.scale(Math.sin(a + 1.0) * 0.5));
-			strip(m, cam, tip, tip.add(spoke.scale(0.11)), thickness * 0.7F, 0.9F, 0.97F, 1.0F, 0.85F);
+		// bowed spokes
+		for (int i = 0; i < k; i++) {
+			Vec3 mid = tip.add(radial[i].scale(radius * 0.5)).subtract(dir.scale(cup * 0.18));
+			Vec3 rim = tip.add(radial[i].scale(radius)).subtract(dir.scale(cup));
+			strip(m, cam, tip, mid, thickness * 0.9F, 1.0F, 1.0F, 1.0F, 0.95F);
+			strip(m, cam, mid, rim, thickness * 0.8F, 0.95F, 0.98F, 1.0F, 0.9F);
 		}
-		strip(m, cam, tip.subtract(dir.scale(0.01)), tip.add(dir.scale(0.01)), 0.1F, 1.0F, 1.0F, 1.0F, 1.0F);
+		// two scalloped rings that sag between the spokes
+		for (int ring = 0; ring < 2; ring++) {
+			double f = ring == 0 ? 0.5 : 1.0;
+			for (int i = 0; i < k; i++) {
+				int j = (i + 1) % k;
+				Vec3 p0 = tip.add(radial[i].scale(radius * f)).subtract(dir.scale(cup * f * f));
+				Vec3 p1 = tip.add(radial[j].scale(radius * f)).subtract(dir.scale(cup * f * f));
+				Vec3 mid = p0.add(p1).scale(0.5);
+				mid = mid.add(tip.subtract(mid).scale(0.16));
+				strip(m, cam, p0, mid, thickness * 0.6F, 0.92F, 0.97F, 1.0F, 0.85F);
+				strip(m, cam, mid, p1, thickness * 0.6F, 0.92F, 0.97F, 1.0F, 0.85F);
+			}
+		}
+		// motion streaks behind the rim
+		for (int i = 0; i < k; i += 2) {
+			Vec3 start = tip.add(radial[i].scale(radius * 0.9)).subtract(dir.scale(cup));
+			strip(m, cam, start, start.subtract(dir.scale(0.45 + 0.1 * (i % 3))), thickness * 0.5F, 0.85F, 0.93F, 1.0F, 0.35F);
+		}
+		// glow and bright hub
+		strip(m, cam, tip.subtract(dir.scale(0.05)), tip.add(dir.scale(0.05)), 0.30F, 0.75F, 0.9F, 1.0F, 0.22F);
+		strip(m, cam, tip.subtract(dir.scale(0.02)), tip.add(dir.scale(0.02)), 0.10F, 1.0F, 1.0F, 1.0F, 1.0F);
+	}
+
+	private static double easeOut(double x) {
+		double y = 1.0 - x;
+		return 1.0 - y * y * y;
 	}
 
 	/**
 	 * A web that holds a player to a surface: three fine strands twisting around each other with a slight sag,
-	 * a soft shimmer along them, and a small star of strands where they stick.
+	 * a soft shimmer along them, and (when the large impact web is switched off) a small star where they stick.
 	 */
-	private static void attachedWeb(Matrix4fc m, Vec3 cam, Vec3 hand, Vec3 anchor, double slack, float thickness, double time) {
+	private static void attachedWeb(Matrix4fc m, Vec3 cam, Vec3 hand, Vec3 anchor, double slack, float thickness, double time,
+									boolean star) {
 		Vec3 d = anchor.subtract(hand);
 		double len = d.length();
 		if (len < 0.05) {
@@ -187,7 +224,9 @@ public final class SpiderRenderer {
 				prev = p;
 			}
 		}
-		anchorStar(m, cam, anchor, dir, u, v, time, thickness);
+		if (star) {
+			anchorStar(m, cam, anchor, dir, u, v, time, thickness);
+		}
 	}
 
 	/** Where a web sticks: a small star of strands in the plane of the surface, slowly breathing. */

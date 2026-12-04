@@ -1,5 +1,6 @@
 package com.spiderultimate.client;
 
+import com.spiderultimate.client.render.WebSplats;
 import com.spiderultimate.common.SpiderGear;
 import com.spiderultimate.common.WebMode;
 import com.spiderultimate.config.SpiderConfig;
@@ -34,6 +35,9 @@ public final class WebShooter {
 	/** A resolved target: a point in the world, the surface normal (blocks) or the entity id (-1 for none). */
 	public record Aim(V3 point, V3 normal, int entity, boolean block) {
 	}
+
+	/** A web always flies at least this long, so the spinning projectile can be seen even at close range. */
+	private static final int MIN_FLIGHT_TICKS = 3;
 
 	private WebShooter() {
 	}
@@ -151,6 +155,24 @@ public final class WebShooter {
 		return new Vec3(v.x * c - v.z * s, v.y, v.x * s + v.z * c);
 	}
 
+	/** How big the impact web of a mode is, relative to the configured radius. */
+	private static float splatScale(int mode) {
+		if (mode == WebMode.RAPID.ordinal()) {
+			return 0.55F;
+		}
+		if (mode == WebMode.TRAP.ordinal()) {
+			return 1.15F;
+		}
+		if (mode == WebMode.BOMB.ordinal()) {
+			return 1.3F;
+		}
+		return 1.0F;
+	}
+
+	private static int flightTicks(Vec3 start, Vec3 target) {
+		return Math.max(MIN_FLIGHT_TICKS, (int) Math.ceil(start.distanceTo(target) / SpiderConfig.get().webProjectileSpeed));
+	}
+
 	// ---------------------------------------------------------------- firing
 
 	/** The hand that belongs to a use of the Web Shooter item. */
@@ -239,10 +261,12 @@ public final class WebShooter {
 		int slot = mode == WebMode.ZIP ? 0 : (left ? 0 : 1);
 		Vec3 target = ClientUtil.vec(aim.point());
 		Vec3 start = ClientUtil.handPos(p, left, 1.0F);
-		int ticks = Math.max(1, (int) Math.ceil(start.distanceTo(target) / c.webProjectileSpeed));
+		int ticks = flightTicks(start, target);
 		ClientState.FlyingWeb fw = new ClientState.FlyingWeb(p.getId(), left, mode.ordinal(), aim.point(), ticks,
 			mode.isRopeMode() ? slot : -1);
 		fw.normal = aim.normal();
+		fw.surface = aim.block();
+		fw.splatScale = splatScale(mode.ordinal());
 		ClientState.flying.add(fw);
 
 		ClientState.cooldowns[hand] = mode == WebMode.DUAL ? c.webCooldownTicks : mode.cooldown(c);
@@ -252,6 +276,11 @@ public final class WebShooter {
 		ClientState.Remote self = ClientState.remote(p.getId());
 		self.shotTick = self.age;
 		self.shotLeft = left;
+		if (left) {
+			self.shotTickLeft = self.age;
+		} else {
+			self.shotTickRight = self.age;
+		}
 
 		if (ClientState.serverHasMod) {
 			ClientPlayNetworking.send(new ModPackets.WebFire(mode.ordinal(), left, slot, eye.x, eye.y, eye.z,
@@ -273,10 +302,16 @@ public final class WebShooter {
 			return null;
 		}
 		Vec3 start = ClientUtil.handPos(p, false, 1.0F);
-		int ticks = Math.max(1, (int) Math.ceil(start.distanceTo(ClientUtil.vec(aim.point())) / c.webProjectileSpeed));
+		int ticks = flightTicks(start, ClientUtil.vec(aim.point()));
 		ClientState.FlyingWeb fw = new ClientState.FlyingWeb(p.getId(), false, WebMode.ZIP.ordinal(), aim.point(), ticks, 0);
 		fw.normal = aim.normal();
+		fw.surface = true;
+		fw.splatScale = splatScale(WebMode.ZIP.ordinal());
 		ClientState.flying.add(fw);
+		ClientState.Remote self = ClientState.remote(p.getId());
+		self.shotTick = self.age;
+		self.shotLeft = false;
+		self.shotTickRight = self.age;
 		if (!ClientState.serverHasMod) {
 			mc.level.playLocalSound(p.getX(), p.getEyeY(), p.getZ(), ModSounds.WEB_SHOOT, SoundSource.PLAYERS, 0.8F, 1.2F, false);
 		}
@@ -296,11 +331,30 @@ public final class WebShooter {
 		}
 		Vec3 target = new Vec3(s.tx(), s.ty(), s.tz());
 		Vec3 start = ClientUtil.handPos(shooter, s.left(), 1.0F);
-		int ticks = Math.max(1, (int) Math.ceil(start.distanceTo(target) / SpiderConfig.get().webProjectileSpeed));
-		ClientState.flying.add(new ClientState.FlyingWeb(s.entityId(), s.left(), s.mode(), ClientUtil.v3(target), ticks, -1));
+		int ticks = flightTicks(start, target);
+		ClientState.FlyingWeb fw = new ClientState.FlyingWeb(s.entityId(), s.left(), s.mode(), ClientUtil.v3(target), ticks, -1);
+		// the packet carries no surface normal: find the block face the web ends on
+		Vec3 span = target.subtract(start);
+		double spanLen = span.length();
+		if (spanLen > 0.5) {
+			Vec3 dir = span.scale(1.0 / spanLen);
+			BlockHitResult bh = mc.level.clip(new ClipContext(start, target.add(dir.scale(0.6)), ClipContext.Block.COLLIDER,
+				ClipContext.Fluid.NONE, shooter));
+			if (bh.getType() != HitResult.Type.MISS && bh.getLocation().distanceToSqr(target) < 1.0) {
+				fw.surface = true;
+				fw.normal = new V3(bh.getDirection().getStepX(), bh.getDirection().getStepY(), bh.getDirection().getStepZ());
+				fw.splatScale = splatScale(s.mode());
+			}
+		}
+		ClientState.flying.add(fw);
 		ClientState.Remote r = ClientState.remote(s.entityId());
 		r.shotTick = r.age;
 		r.shotLeft = s.left();
+		if (s.left()) {
+			r.shotTickLeft = r.age;
+		} else {
+			r.shotTickRight = r.age;
+		}
 	}
 
 	/** Advances the flying webs; a web of the local player that arrives turns into a rope (or an effect). */
@@ -308,8 +362,10 @@ public final class WebShooter {
 		LocalPlayer p = mc.player;
 		if (p == null || mc.level == null) {
 			ClientState.flying.clear();
+			WebSplats.clear();
 			return;
 		}
+		WebSplats.tick(mc);
 		ClientState.tickFlying();
 		for (ClientState.FlyingWeb w : new java.util.ArrayList<>(ClientState.flying)) {
 			if (w.cancelled || w.handled || w.age < w.duration) {
@@ -337,6 +393,10 @@ public final class WebShooter {
 				}
 			} else if (!ClientState.serverHasMod && local) {
 				mc.level.addParticle(ParticleTypes.WHITE_ASH, at.x, at.y, at.z, 0, 0.02, 0);
+			}
+			// the large web that sticks where the projectile landed
+			if (w.surface && !w.cancelled) {
+				WebSplats.spawn(mc, w.target, w.normal, w.splatScale);
 			}
 		}
 	}

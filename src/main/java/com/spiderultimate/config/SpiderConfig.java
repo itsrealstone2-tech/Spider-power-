@@ -20,6 +20,8 @@ import java.nio.file.Path;
 public final class SpiderConfig {
 	private static final Logger LOGGER = LoggerFactory.getLogger("spiderultimate");
 	private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
+	/** Version of the config layout; older files get the values that changed in newer versions. */
+	private static final int CONFIG_VERSION = 2;
 	private static SpiderConfig instance = new SpiderConfig();
 
 	/** One special ability: can be switched off, has a cooldown and an energy cost. */
@@ -37,6 +39,9 @@ public final class SpiderConfig {
 		}
 	}
 
+	/** 0 in files written before versions existed; set to the current version when loaded. */
+	public int configVersion = 0;
+
 	// ---------------------------------------------------------------- general
 	/** If true the powers and the web shooter only work with a Web Shooter in a hand or the Spider Suit chestplate worn. */
 	public boolean requireGear = true;
@@ -45,7 +50,7 @@ public final class SpiderConfig {
 	// ---------------------------------------------------------------- web shooter
 	public double webRange = 48.0;
 	/** Visual speed of the web projectile in blocks per tick; the rope attaches when the web arrives. */
-	public double webProjectileSpeed = 5.0;
+	public double webProjectileSpeed = 3.2;
 	public int webCooldownTicks = 6;
 	public int rapidCooldownTicks = 3;
 	/** How long trap / bomb cobwebs last. */
@@ -57,6 +62,14 @@ public final class SpiderConfig {
 	public boolean midairShooting = true;
 	/** Allow webs to pull other players (PvP) in Pull mode. */
 	public boolean pullPlayers = false;
+
+	// ---------------------------------------------------------------- web impact (visual)
+	/** Draw the large web that sticks to the surface where a web lands. */
+	public boolean webSplats = true;
+	/** Radius of that web in blocks: 1.8 means about 3.6 blocks across. */
+	public double webSplatRadius = 1.8;
+	/** How long it stays visible, in ticks (200 = ten seconds). */
+	public int webSplatTicks = 200;
 
 	public double maxEnergy = 100.0;
 	public double energyRegenPerTick = 0.30;
@@ -168,6 +181,7 @@ public final class SpiderConfig {
 			}
 		}
 		instance = loaded != null ? loaded : new SpiderConfig();
+		instance.migrate();
 		instance.sanitize();
 		save();
 	}
@@ -184,10 +198,21 @@ public final class SpiderConfig {
 		}
 	}
 
+	/** Brings a config file written by an older version up to date. */
+	private void migrate() {
+		if (configVersion < 2) {
+			// version 2: the web flies slower so that the spinning projectile can be seen
+			webProjectileSpeed = 3.2;
+		}
+		configVersion = CONFIG_VERSION;
+	}
+
 	/** Keeps every value in a range where the physics stays stable and nothing can divide by zero. */
 	private void sanitize() {
 		webRange = clamp(webRange, 8, 128);
 		webProjectileSpeed = clamp(webProjectileSpeed, 1, 20);
+		webSplatRadius = clamp(webSplatRadius, 0.5, 3.0);
+		webSplatTicks = (int) clamp(webSplatTicks, 20, 1200);
 		webCooldownTicks = (int) clamp(webCooldownTicks, 0, 200);
 		rapidCooldownTicks = (int) clamp(rapidCooldownTicks, 0, 200);
 		webDurationTicks = (int) clamp(webDurationTicks, 20, 2400);
