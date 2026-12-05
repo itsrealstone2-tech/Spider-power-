@@ -151,6 +151,7 @@ public final class SpiderConfig {
 	public AbilityCfg spiderJump = new AbilityCfg(40, 8);
 	public AbilityCfg webSlam = new AbilityCfg(120, 18);
 	public AbilityCfg webTornado = new AbilityCfg(300, 28);
+	public AbilityCfg webCombo = new AbilityCfg(200, 22);
 	public int shieldDurationTicks = 160;
 	public double shieldStrength = 20.0;
 	public int multiWebTargets = 5;
@@ -167,6 +168,10 @@ public final class SpiderConfig {
 	public int tornadoDurationTicks = 70;
 	public double tornadoRadius = 5.0;
 	public double tornadoDamage = 1.5;
+	/** Web Combo: number of hits (ten ticks apart), damage of one hit (the last one does 1.8 times) and the reach. */
+	public int comboHits = 3;
+	public double comboDamage = 3.0;
+	public double comboRange = 7.0;
 
 	// ---------------------------------------------------------------- suit
 	public double suitHelmetArmor = 2;
@@ -276,6 +281,9 @@ public final class SpiderConfig {
 		tornadoDurationTicks = (int) clamp(tornadoDurationTicks, 10, 400);
 		tornadoRadius = clamp(tornadoRadius, 2, 16);
 		tornadoDamage = clamp(tornadoDamage, 0, 20);
+		comboHits = (int) clamp(comboHits, 1, 6);
+		comboDamage = clamp(comboDamage, 0, 50);
+		comboRange = clamp(comboRange, 2, 16);
 		ropeThickness = clamp(ropeThickness, 0.01, 0.2);
 		suitHelmetArmor = clamp(suitHelmetArmor, 0, 10);
 		suitChestplateArmor = clamp(suitChestplateArmor, 0, 20);
@@ -292,6 +300,7 @@ public final class SpiderConfig {
 		if (spiderJump == null) spiderJump = new AbilityCfg(40, 8);
 		if (webSlam == null) webSlam = new AbilityCfg(120, 18);
 		if (webTornado == null) webTornado = new AbilityCfg(300, 28);
+		if (webCombo == null) webCombo = new AbilityCfg(200, 22);
 	}
 
 	private static double clamp(double v, double lo, double hi) {
