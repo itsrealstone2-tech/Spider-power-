@@ -133,6 +133,11 @@ public final class SpiderServer {
 		} else {
 			out.flags &= ~MotionMode.FLAG_TORNADO;
 		}
+		if (d.cooldowns[PlayerData.CD_COMBO] > 0) {
+			out.flags |= MotionMode.FLAG_COMBO;
+		} else {
+			out.flags &= ~MotionMode.FLAG_COMBO;
+		}
 		boolean active = out.active();
 		if (!active && !d.lastPoseActive) {
 			return;
@@ -373,6 +378,12 @@ public final class SpiderServer {
 				level.playSound(null, at.x, at.y, at.z, ModSounds.WEB_SWING, SoundSource.PLAYERS, 1.2F, 0.7F);
 				WebEffects.burst(level, at, 24, 0.8);
 			}
+			case WEB_COMBO -> {
+				if (!ComboEffects.start(p, level, d, c, new Vec3(a.dx(), a.dy(), a.dz()), new Vec3(a.ax(), a.ay(), a.az()))) {
+					deny(p, ModPackets.Deny.INVALID_TARGET, 0);
+					return;
+				}
+			}
 		}
 
 		if (!freeEnergy(p)) {
@@ -449,8 +460,8 @@ public final class SpiderServer {
 				if (!c.webWings) {
 					in.flags &= ~MotionMode.FLAG_WINGS;
 				}
-				// shield and tornado are owned by the server
-				in.flags &= ~(MotionMode.FLAG_SHIELD | MotionMode.FLAG_TORNADO);
+				// shield, tornado and combo are owned by the server
+				in.flags &= ~(MotionMode.FLAG_SHIELD | MotionMode.FLAG_TORNADO | MotionMode.FLAG_COMBO);
 				if (in.motion < 0 || in.motion > MotionMode.AIR) {
 					in.motion = MotionMode.NONE;
 				}
@@ -502,12 +513,23 @@ public final class SpiderServer {
 			// web tornado: runs while its timer is above zero
 			if (!p.isAlive()) {
 				d.cooldowns[PlayerData.CD_TORNADO] = 0;
+				d.cooldowns[PlayerData.CD_COMBO] = 0;
 			}
 			if (d.cooldowns[PlayerData.CD_TORNADO] > 0 && p.level() instanceof ServerLevel tl) {
 				AbilityEffects.tornadoTick(tl, p, c, d.cooldowns[PlayerData.CD_TORNADO]);
 				d.tornadoOn = true;
 			} else if (d.tornadoOn) {
 				d.tornadoOn = false;
+				relayPose(p, d);
+			}
+			// web combo: the strikes land while its timer runs
+			if (d.cooldowns[PlayerData.CD_COMBO] > 0 && p.level() instanceof ServerLevel cl) {
+				if (ComboEffects.tick(p, cl, d, c, now)) {
+					d.cooldowns[PlayerData.CD_COMBO] = 0;
+				}
+				d.comboOn = true;
+			} else if (d.comboOn) {
+				d.comboOn = false;
 				relayPose(p, d);
 			}
 
