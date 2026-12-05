@@ -69,6 +69,7 @@ public final class SpiderServer {
 		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
 			endSlowMotion(server);
 			WebEffects.tickTempWebs(server, true);
+			WebFields.clear();
 			DATA.clear();
 			PowerAttributes.clear();
 		});
@@ -234,6 +235,7 @@ public final class SpiderServer {
 			case RAPID -> {
 				if (entity != null || blockHit != null) {
 					WebEffects.rapidHit(level, entity, hitPoint);
+					WebFields.add(level, p, hitPoint, c);
 				}
 			}
 			case PULL -> {
@@ -469,6 +471,7 @@ public final class SpiderServer {
 			endSlowMotion(server);
 		}
 		WebEffects.tickTempWebs(server, false);
+		WebFields.tick(server, c);
 
 		for (ServerPlayer p : server.getPlayerList().getPlayers()) {
 			PlayerData d = data(p);

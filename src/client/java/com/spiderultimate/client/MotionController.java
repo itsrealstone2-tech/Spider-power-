@@ -20,6 +20,8 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -255,7 +257,25 @@ public final class MotionController {
 		return sp;
 	}
 
+	/**
+	 * How much of its movement a player keeps under the vanilla slowness effect (web fields, traps). The mod moves the
+	 * player with its own physics, which ignores the movement speed attribute, so the effect is applied by hand:
+	 * every level takes away 15 percent, level 7 and above is a full stop.
+	 */
+	private static double slowFactor(LocalPlayer p) {
+		MobEffectInstance slow = p.getEffect(MobEffects.SLOWNESS);
+		if (slow == null) {
+			return 1.0;
+		}
+		return Math.max(0.0, 1.0 - 0.15 * (slow.getAmplifier() + 1));
+	}
+
 	private static void apply(LocalPlayer p, V3 displacement, V3 endVelocity) {
+		double slow = slowFactor(p);
+		if (slow < 1.0) {
+			displacement = displacement.scale(slow);
+			endVelocity = endVelocity.scale(slow);
+		}
 		startPos = ClientUtil.v3(p.position());
 		intended = displacement;
 		pendingVel = endVelocity;

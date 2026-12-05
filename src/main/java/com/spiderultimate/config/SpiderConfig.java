@@ -63,6 +63,18 @@ public final class SpiderConfig {
 	/** Allow webs to pull other players (PvP) in Pull mode. */
 	public boolean pullPlayers = false;
 
+	// ---------------------------------------------------------------- rapid fire web field
+	/** Radius in blocks of the web field a Rapid Fire web leaves where it lands. */
+	public double rapidFieldRadius = 10.0;
+	/** How long the field lasts, in ticks (100 = five seconds). */
+	public int rapidFieldTicks = 100;
+	/** Slowness level inside the field minus one: 6 means nobody can walk. */
+	public int rapidSlowAmplifier = 6;
+	/** Whether other players are caught by the field too (the shooter never is). */
+	public boolean rapidFieldAffectsPlayers = true;
+	/** How many fields one shooter can keep at the same time; the oldest one goes first. */
+	public int rapidFieldMax = 4;
+
 	// ---------------------------------------------------------------- web impact (visual)
 	/** Draw the large web that sticks to the surface where a web lands. */
 	public boolean webSplats = true;
@@ -227,6 +239,10 @@ public final class SpiderConfig {
 		webSplatTicks = (int) clamp(webSplatTicks, 20, 1200);
 		webCooldownTicks = (int) clamp(webCooldownTicks, 0, 200);
 		rapidCooldownTicks = (int) clamp(rapidCooldownTicks, 0, 200);
+		rapidFieldRadius = clamp(rapidFieldRadius, 1, 24);
+		rapidFieldTicks = (int) clamp(rapidFieldTicks, 10, 1200);
+		rapidSlowAmplifier = (int) clamp(rapidSlowAmplifier, 0, 9);
+		rapidFieldMax = (int) clamp(rapidFieldMax, 1, 12);
 		webDurationTicks = (int) clamp(webDurationTicks, 20, 2400);
 		bombRadius = clamp(bombRadius, 1, 12);
 		maxEnergy = clamp(maxEnergy, 10, 10000);
