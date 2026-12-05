@@ -1,0 +1,675 @@
+===== net.minecraft.client.entity.ClientAvatarEntity
+Compiled from "ClientAvatarEntity.java"
+public interface net.minecraft.client.entity.ClientAvatarEntity {
+  public abstract net.minecraft.client.entity.ClientAvatarState avatarState();
+    descriptor: ()Lnet/minecraft/client/entity/ClientAvatarState;
+
+  public abstract net.minecraft.world.entity.player.PlayerSkin getSkin();
+    descriptor: ()Lnet/minecraft/world/entity/player/PlayerSkin;
+
+  public abstract net.minecraft.network.chat.Component belowNameDisplay();
+    descriptor: ()Lnet/minecraft/network/chat/Component;
+
+  public abstract net.minecraft.world.entity.animal.parrot.Parrot$Variant getParrotVariantOnShoulder(boolean);
+    descriptor: (Z)Lnet/minecraft/world/entity/animal/parrot/Parrot$Variant;
+
+  public abstract boolean showExtraEars();
+    descriptor: ()Z
+}
+
+===== net.minecraft.client.entity.ClientAvatarState
+Compiled from "ClientAvatarState.java"
+public class net.minecraft.client.entity.ClientAvatarState {
+  private net.minecraft.world.phys.Vec3 deltaMovementOnPreviousTick;
+    descriptor: Lnet/minecraft/world/phys/Vec3;
+  private float walkDist;
+    descriptor: F
+  private float walkDistO;
+    descriptor: F
+  private double xCloak;
+    descriptor: D
+  private double yCloak;
+    descriptor: D
+  private double zCloak;
+    descriptor: D
+  private double xCloakO;
+    descriptor: D
+  private double yCloakO;
+    descriptor: D
+  private double zCloakO;
+    descriptor: D
+  private float bob;
+    descriptor: F
+  private float bobO;
+    descriptor: F
+  public net.minecraft.client.entity.ClientAvatarState();
+    descriptor: ()V
+
+  public void tick(net.minecraft.world.phys.Vec3, net.minecraft.world.phys.Vec3);
+    descriptor: (Lnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/phys/Vec3;)V
+
+  public void addWalkDistance(float);
+    descriptor: (F)V
+
+  public net.minecraft.world.phys.Vec3 deltaMovementOnPreviousTick();
+    descriptor: ()Lnet/minecraft/world/phys/Vec3;
+
+  private void moveCloak(net.minecraft.world.phys.Vec3);
+    descriptor: (Lnet/minecraft/world/phys/Vec3;)V
+
+  public double getInterpolatedCloakX(float);
+    descriptor: (F)D
+
+  public double getInterpolatedCloakY(float);
+    descriptor: (F)D
+
+  public double getInterpolatedCloakZ(float);
+    descriptor: (F)D
+
+  public void updateBob(float);
+    descriptor: (F)V
+
+  public void resetBob();
+    descriptor: ()V
+
+  public float getInterpolatedBob(float);
+    descriptor: (F)F
+
+  public float getBackwardsInterpolatedWalkDistance(float);
+    descriptor: (F)F
+
+  public float getInterpolatedWalkDistance(float);
+    descriptor: (F)F
+}
+
+===== net.minecraft.client.multiplayer.PlayerInfo
+Compiled from "PlayerInfo.java"
+public class net.minecraft.client.multiplayer.PlayerInfo {
+  private final com.mojang.authlib.GameProfile profile;
+    descriptor: Lcom/mojang/authlib/GameProfile;
+  private java.util.function.Supplier<net.minecraft.world.entity.player.PlayerSkin> skinLookup;
+    descriptor: Ljava/util/function/Supplier;
+  private net.minecraft.world.level.GameType gameMode;
+    descriptor: Lnet/minecraft/world/level/GameType;
+  private int latency;
+    descriptor: I
+  private net.minecraft.network.chat.Component tabListDisplayName;
+    descriptor: Lnet/minecraft/network/chat/Component;
+  private boolean showHat;
+    descriptor: Z
+  private net.minecraft.network.chat.RemoteChatSession chatSession;
+    descriptor: Lnet/minecraft/network/chat/RemoteChatSession;
+  private net.minecraft.network.chat.SignedMessageValidator messageValidator;
+    descriptor: Lnet/minecraft/network/chat/SignedMessageValidator;
+  private int tabListOrder;
+    descriptor: I
+  public net.minecraft.client.multiplayer.PlayerInfo(com.mojang.authlib.GameProfile, boolean);
+    descriptor: (Lcom/mojang/authlib/GameProfile;Z)V
+
+  private static java.util.function.Supplier<net.minecraft.world.entity.player.PlayerSkin> createSkinLookup(com.mojang.authlib.GameProfile);
+    descriptor: (Lcom/mojang/authlib/GameProfile;)Ljava/util/function/Supplier;
+
+  public com.mojang.authlib.GameProfile getProfile();
+    descriptor: ()Lcom/mojang/authlib/GameProfile;
+
+  public net.minecraft.network.chat.RemoteChatSession getChatSession();
+    descriptor: ()Lnet/minecraft/network/chat/RemoteChatSession;
+
+  public net.minecraft.network.chat.SignedMessageValidator getMessageValidator();
+    descriptor: ()Lnet/minecraft/network/chat/SignedMessageValidator;
+
+  public boolean hasVerifiableChat();
+    descriptor: ()Z
+
+  protected void setChatSession(net.minecraft.network.chat.RemoteChatSession);
+    descriptor: (Lnet/minecraft/network/chat/RemoteChatSession;)V
+
+  protected void clearChatSession(boolean);
+    descriptor: (Z)V
+
+  private static net.minecraft.network.chat.SignedMessageValidator fallbackMessageValidator(boolean);
+    descriptor: (Z)Lnet/minecraft/network/chat/SignedMessageValidator;
+
+  public net.minecraft.world.level.GameType getGameMode();
+    descriptor: ()Lnet/minecraft/world/level/GameType;
+
+  protected void setGameMode(net.minecraft.world.level.GameType);
+    descriptor: (Lnet/minecraft/world/level/GameType;)V
+
+  public int getLatency();
+    descriptor: ()I
+
+  protected void setLatency(int);
+    descriptor: (I)V
+
+  public net.minecraft.world.entity.player.PlayerSkin getSkin();
+    descriptor: ()Lnet/minecraft/world/entity/player/PlayerSkin;
+
+  public net.minecraft.world.scores.PlayerTeam getTeam();
+    descriptor: ()Lnet/minecraft/world/scores/PlayerTeam;
+
+  public void setTabListDisplayName(net.minecraft.network.chat.Component);
+    descriptor: (Lnet/minecraft/network/chat/Component;)V
+
+  public net.minecraft.network.chat.Component getTabListDisplayName();
+    descriptor: ()Lnet/minecraft/network/chat/Component;
+
+  public void setShowHat(boolean);
+    descriptor: (Z)V
+
+  public boolean showHat();
+    descriptor: ()Z
+
+  public void setTabListOrder(int);
+    descriptor: (I)V
+
+  public int getTabListOrder();
+    descriptor: ()I
+}
+
+===== net.minecraft.client.player.AbstractClientPlayer
+Compiled from "AbstractClientPlayer.java"
+public abstract class net.minecraft.client.player.AbstractClientPlayer extends net.minecraft.world.entity.player.Player implements net.minecraft.client.entity.ClientAvatarEntity {
+  private net.minecraft.client.multiplayer.PlayerInfo playerInfo;
+    descriptor: Lnet/minecraft/client/multiplayer/PlayerInfo;
+  private final boolean showExtraEars;
+    descriptor: Z
+  private final net.minecraft.client.entity.ClientAvatarState clientAvatarState;
+    descriptor: Lnet/minecraft/client/entity/ClientAvatarState;
+  public net.minecraft.client.player.AbstractClientPlayer(net.minecraft.client.multiplayer.ClientLevel, com.mojang.authlib.GameProfile);
+    descriptor: (Lnet/minecraft/client/multiplayer/ClientLevel;Lcom/mojang/authlib/GameProfile;)V
+
+  public net.minecraft.world.level.GameType gameMode();
+    descriptor: ()Lnet/minecraft/world/level/GameType;
+
+  protected net.minecraft.client.multiplayer.PlayerInfo getPlayerInfo();
+    descriptor: ()Lnet/minecraft/client/multiplayer/PlayerInfo;
+
+  public void tick();
+    descriptor: ()V
+
+  protected void addWalkedDistance(float);
+    descriptor: (F)V
+
+  public net.minecraft.client.entity.ClientAvatarState avatarState();
+    descriptor: ()Lnet/minecraft/client/entity/ClientAvatarState;
+
+  public net.minecraft.network.chat.Component belowNameDisplay();
+    descriptor: ()Lnet/minecraft/network/chat/Component;
+
+  public net.minecraft.world.entity.player.PlayerSkin getSkin();
+    descriptor: ()Lnet/minecraft/world/entity/player/PlayerSkin;
+
+  public net.minecraft.world.entity.animal.parrot.Parrot$Variant getParrotVariantOnShoulder(boolean);
+    descriptor: (Z)Lnet/minecraft/world/entity/animal/parrot/Parrot$Variant;
+
+  public void rideTick();
+    descriptor: ()V
+
+  public void aiStep();
+    descriptor: ()V
+
+  protected void updateBob();
+    descriptor: ()V
+
+  public float getFieldOfViewModifier(boolean, float);
+    descriptor: (ZF)F
+
+  public boolean showExtraEars();
+    descriptor: ()Z
+}
+
+===== net.minecraft.client.resources.DefaultPlayerSkin
+Compiled from "DefaultPlayerSkin.java"
+public class net.minecraft.client.resources.DefaultPlayerSkin {
+  private static final net.minecraft.world.entity.player.PlayerSkin[] DEFAULT_SKINS;
+    descriptor: [Lnet/minecraft/world/entity/player/PlayerSkin;
+  public net.minecraft.client.resources.DefaultPlayerSkin();
+    descriptor: ()V
+
+  public static net.minecraft.resources.Identifier getDefaultTexture();
+    descriptor: ()Lnet/minecraft/resources/Identifier;
+
+  public static net.minecraft.world.entity.player.PlayerSkin getDefaultSkin();
+    descriptor: ()Lnet/minecraft/world/entity/player/PlayerSkin;
+
+  public static net.minecraft.world.entity.player.PlayerSkin get(java.util.UUID);
+    descriptor: (Ljava/util/UUID;)Lnet/minecraft/world/entity/player/PlayerSkin;
+
+  public static net.minecraft.world.entity.player.PlayerSkin get(com.mojang.authlib.GameProfile);
+    descriptor: (Lcom/mojang/authlib/GameProfile;)Lnet/minecraft/world/entity/player/PlayerSkin;
+
+  private static net.minecraft.world.entity.player.PlayerSkin create(java.lang.String, net.minecraft.world.entity.player.PlayerModelType);
+    descriptor: (Ljava/lang/String;Lnet/minecraft/world/entity/player/PlayerModelType;)Lnet/minecraft/world/entity/player/PlayerSkin;
+
+  static {};
+    descriptor: ()V
+}
+
+===== net.minecraft.core.ClientAsset$DownloadedTexture
+Compiled from "ClientAsset.java"
+public final class net.minecraft.core.ClientAsset$DownloadedTexture extends java.lang.Record implements net.minecraft.core.ClientAsset$Texture {
+  private final net.minecraft.resources.Identifier texturePath;
+    descriptor: Lnet/minecraft/resources/Identifier;
+  private final java.lang.String url;
+    descriptor: Ljava/lang/String;
+  public net.minecraft.core.ClientAsset$DownloadedTexture(net.minecraft.resources.Identifier, java.lang.String);
+    descriptor: (Lnet/minecraft/resources/Identifier;Ljava/lang/String;)V
+
+  public net.minecraft.resources.Identifier id();
+    descriptor: ()Lnet/minecraft/resources/Identifier;
+
+  public final java.lang.String toString();
+    descriptor: ()Ljava/lang/String;
+
+  public final int hashCode();
+    descriptor: ()I
+
+  public final boolean equals(java.lang.Object);
+    descriptor: (Ljava/lang/Object;)Z
+
+  public net.minecraft.resources.Identifier texturePath();
+    descriptor: ()Lnet/minecraft/resources/Identifier;
+
+  public java.lang.String url();
+    descriptor: ()Ljava/lang/String;
+}
+
+===== net.minecraft.core.ClientAsset$ResourceTexture
+Compiled from "ClientAsset.java"
+public final class net.minecraft.core.ClientAsset$ResourceTexture extends java.lang.Record implements net.minecraft.core.ClientAsset$Texture {
+  private final net.minecraft.resources.Identifier id;
+    descriptor: Lnet/minecraft/resources/Identifier;
+  private final net.minecraft.resources.Identifier texturePath;
+    descriptor: Lnet/minecraft/resources/Identifier;
+  public static final com.mojang.serialization.Codec<net.minecraft.core.ClientAsset$ResourceTexture> CODEC;
+    descriptor: Lcom/mojang/serialization/Codec;
+  public static final com.mojang.serialization.MapCodec<net.minecraft.core.ClientAsset$ResourceTexture> DEFAULT_FIELD_CODEC;
+    descriptor: Lcom/mojang/serialization/MapCodec;
+  public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, net.minecraft.core.ClientAsset$ResourceTexture> STREAM_CODEC;
+    descriptor: Lnet/minecraft/network/codec/StreamCodec;
+  public net.minecraft.core.ClientAsset$ResourceTexture(net.minecraft.resources.Identifier);
+    descriptor: (Lnet/minecraft/resources/Identifier;)V
+
+  public net.minecraft.core.ClientAsset$ResourceTexture(net.minecraft.resources.Identifier, net.minecraft.resources.Identifier);
+    descriptor: (Lnet/minecraft/resources/Identifier;Lnet/minecraft/resources/Identifier;)V
+
+  public final java.lang.String toString();
+    descriptor: ()Ljava/lang/String;
+
+  public final int hashCode();
+    descriptor: ()I
+
+  public final boolean equals(java.lang.Object);
+    descriptor: (Ljava/lang/Object;)Z
+
+  public net.minecraft.resources.Identifier id();
+    descriptor: ()Lnet/minecraft/resources/Identifier;
+
+  public net.minecraft.resources.Identifier texturePath();
+    descriptor: ()Lnet/minecraft/resources/Identifier;
+
+  private static java.lang.String method_67294(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/lang/String;
+
+  static {};
+    descriptor: ()V
+}
+
+===== net.minecraft.core.ClientAsset$Texture
+Compiled from "ClientAsset.java"
+public interface net.minecraft.core.ClientAsset$Texture extends net.minecraft.core.ClientAsset {
+  public abstract net.minecraft.resources.Identifier texturePath();
+    descriptor: ()Lnet/minecraft/resources/Identifier;
+}
+
+===== net.minecraft.core.ClientAsset
+Compiled from "ClientAsset.java"
+public interface net.minecraft.core.ClientAsset {
+  public abstract net.minecraft.resources.Identifier id();
+    descriptor: ()Lnet/minecraft/resources/Identifier;
+}
+
+===== net.minecraft.resources.Identifier
+Compiled from "Identifier.java"
+public final class net.minecraft.resources.Identifier implements java.lang.Comparable<net.minecraft.resources.Identifier> {
+  public static final com.mojang.serialization.Codec<net.minecraft.resources.Identifier> CODEC;
+    descriptor: Lcom/mojang/serialization/Codec;
+  public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, net.minecraft.resources.Identifier> STREAM_CODEC;
+    descriptor: Lnet/minecraft/network/codec/StreamCodec;
+  public static final com.mojang.brigadier.exceptions.SimpleCommandExceptionType ERROR_INVALID;
+    descriptor: Lcom/mojang/brigadier/exceptions/SimpleCommandExceptionType;
+  public static final char NAMESPACE_SEPARATOR;
+    descriptor: C
+  public static final java.lang.String DEFAULT_NAMESPACE;
+    descriptor: Ljava/lang/String;
+  public static final java.lang.String REALMS_NAMESPACE;
+    descriptor: Ljava/lang/String;
+  private final java.lang.String namespace;
+    descriptor: Ljava/lang/String;
+  private final java.lang.String path;
+    descriptor: Ljava/lang/String;
+  static final boolean $assertionsDisabled;
+    descriptor: Z
+  private net.minecraft.resources.Identifier(java.lang.String, java.lang.String);
+    descriptor: (Ljava/lang/String;Ljava/lang/String;)V
+
+  private static net.minecraft.resources.Identifier createUntrusted(java.lang.String, java.lang.String);
+    descriptor: (Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/resources/Identifier;
+
+  public static net.minecraft.resources.Identifier fromNamespaceAndPath(java.lang.String, java.lang.String);
+    descriptor: (Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/resources/Identifier;
+
+  public static net.minecraft.resources.Identifier parse(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lnet/minecraft/resources/Identifier;
+
+  public static net.minecraft.resources.Identifier withDefaultNamespace(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lnet/minecraft/resources/Identifier;
+
+  public static net.minecraft.resources.Identifier tryParse(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lnet/minecraft/resources/Identifier;
+
+  public static net.minecraft.resources.Identifier tryBuild(java.lang.String, java.lang.String);
+    descriptor: (Ljava/lang/String;Ljava/lang/String;)Lnet/minecraft/resources/Identifier;
+
+  public static net.minecraft.resources.Identifier bySeparator(java.lang.String, char);
+    descriptor: (Ljava/lang/String;C)Lnet/minecraft/resources/Identifier;
+
+  public static net.minecraft.resources.Identifier tryBySeparator(java.lang.String, char);
+    descriptor: (Ljava/lang/String;C)Lnet/minecraft/resources/Identifier;
+
+  public static com.mojang.serialization.DataResult<net.minecraft.resources.Identifier> read(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lcom/mojang/serialization/DataResult;
+
+  public java.lang.String getPath();
+    descriptor: ()Ljava/lang/String;
+
+  public java.lang.String getNamespace();
+    descriptor: ()Ljava/lang/String;
+
+  public net.minecraft.resources.Identifier withPath(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lnet/minecraft/resources/Identifier;
+
+  public net.minecraft.resources.Identifier withPath(java.util.function.UnaryOperator<java.lang.String>);
+    descriptor: (Ljava/util/function/UnaryOperator;)Lnet/minecraft/resources/Identifier;
+
+  public net.minecraft.resources.Identifier withPrefix(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lnet/minecraft/resources/Identifier;
+
+  public net.minecraft.resources.Identifier withSuffix(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lnet/minecraft/resources/Identifier;
+
+  public java.lang.String toString();
+    descriptor: ()Ljava/lang/String;
+
+  public boolean equals(java.lang.Object);
+    descriptor: (Ljava/lang/Object;)Z
+
+  public int hashCode();
+    descriptor: ()I
+
+  public int compareTo(net.minecraft.resources.Identifier);
+    descriptor: (Lnet/minecraft/resources/Identifier;)I
+
+  public java.lang.String toDebugFileName();
+    descriptor: ()Ljava/lang/String;
+
+  public java.lang.String toLanguageKey();
+    descriptor: ()Ljava/lang/String;
+
+  public java.lang.String toShortLanguageKey();
+    descriptor: ()Ljava/lang/String;
+
+  public java.lang.String toShortString();
+    descriptor: ()Ljava/lang/String;
+
+  public java.lang.String toLanguageKey(java.lang.String);
+    descriptor: (Ljava/lang/String;)Ljava/lang/String;
+
+  public java.lang.String toLanguageKey(java.lang.String, java.lang.String);
+    descriptor: (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+  private static java.lang.String readGreedy(com.mojang.brigadier.StringReader);
+    descriptor: (Lcom/mojang/brigadier/StringReader;)Ljava/lang/String;
+
+  public static net.minecraft.resources.Identifier read(com.mojang.brigadier.StringReader) throws com.mojang.brigadier.exceptions.CommandSyntaxException;
+    descriptor: (Lcom/mojang/brigadier/StringReader;)Lnet/minecraft/resources/Identifier;
+
+  public static net.minecraft.resources.Identifier readNonEmpty(com.mojang.brigadier.StringReader) throws com.mojang.brigadier.exceptions.CommandSyntaxException;
+    descriptor: (Lcom/mojang/brigadier/StringReader;)Lnet/minecraft/resources/Identifier;
+
+  public static boolean isAllowedInIdentifier(char);
+    descriptor: (C)Z
+
+  public static boolean isValidPath(java.lang.String);
+    descriptor: (Ljava/lang/String;)Z
+
+  public static boolean isValidNamespace(java.lang.String);
+    descriptor: (Ljava/lang/String;)Z
+
+  private static java.lang.String assertValidNamespace(java.lang.String, java.lang.String);
+    descriptor: (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+  public static boolean validPathChar(char);
+    descriptor: (C)Z
+
+  private static boolean validNamespaceChar(char);
+    descriptor: (C)Z
+
+  private static java.lang.String assertValidPath(java.lang.String, java.lang.String);
+    descriptor: (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+
+  public int compareTo(java.lang.Object);
+    descriptor: (Ljava/lang/Object;)I
+
+  private static java.lang.String method_49418(java.lang.String, net.minecraft.IdentifierException);
+    descriptor: (Ljava/lang/String;Lnet/minecraft/IdentifierException;)Ljava/lang/String;
+
+  static {};
+    descriptor: ()V
+}
+
+===== net.minecraft.world.entity.Avatar
+Compiled from "Avatar.java"
+public class net.minecraft.world.entity.Avatar extends net.minecraft.world.entity.LivingEntity {
+  public static final net.minecraft.world.entity.HumanoidArm DEFAULT_MAIN_HAND;
+    descriptor: Lnet/minecraft/world/entity/HumanoidArm;
+  public static final int DEFAULT_MODEL_CUSTOMIZATION;
+    descriptor: I
+  public static final float DEFAULT_EYE_HEIGHT;
+    descriptor: F
+  public static final net.minecraft.world.phys.Vec3 DEFAULT_VEHICLE_ATTACHMENT;
+    descriptor: Lnet/minecraft/world/phys/Vec3;
+  private static final float CROUCH_BB_HEIGHT;
+    descriptor: F
+  private static final float SWIMMING_BB_WIDTH;
+    descriptor: F
+  public static final float SWIMMING_BB_HEIGHT;
+    descriptor: F
+  protected static final net.minecraft.world.entity.EntityDimensions STANDING_DIMENSIONS;
+    descriptor: Lnet/minecraft/world/entity/EntityDimensions;
+  protected static final java.util.Map<net.minecraft.world.entity.Pose, net.minecraft.world.entity.EntityDimensions> POSES;
+    descriptor: Ljava/util/Map;
+  protected static final net.minecraft.network.syncher.EntityDataAccessor<net.minecraft.world.entity.HumanoidArm> DATA_PLAYER_MAIN_HAND;
+    descriptor: Lnet/minecraft/network/syncher/EntityDataAccessor;
+  protected static final net.minecraft.network.syncher.EntityDataAccessor<java.lang.Byte> DATA_PLAYER_MODE_CUSTOMISATION;
+    descriptor: Lnet/minecraft/network/syncher/EntityDataAccessor;
+  protected net.minecraft.world.entity.Avatar(net.minecraft.world.entity.EntityType<? extends net.minecraft.world.entity.LivingEntity>, net.minecraft.world.level.Level);
+    descriptor: (Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/level/Level;)V
+
+  protected void defineSynchedData(net.minecraft.network.syncher.SynchedEntityData$Builder);
+    descriptor: (Lnet/minecraft/network/syncher/SynchedEntityData$Builder;)V
+
+  public net.minecraft.world.entity.HumanoidArm getMainArm();
+    descriptor: ()Lnet/minecraft/world/entity/HumanoidArm;
+
+  public void setMainArm(net.minecraft.world.entity.HumanoidArm);
+    descriptor: (Lnet/minecraft/world/entity/HumanoidArm;)V
+
+  public boolean isModelPartShown(net.minecraft.world.entity.player.PlayerModelPart);
+    descriptor: (Lnet/minecraft/world/entity/player/PlayerModelPart;)Z
+
+  public net.minecraft.world.entity.EntityDimensions getDefaultDimensions(net.minecraft.world.entity.Pose);
+    descriptor: (Lnet/minecraft/world/entity/Pose;)Lnet/minecraft/world/entity/EntityDimensions;
+
+  static {};
+    descriptor: ()V
+}
+
+===== net.minecraft.world.entity.player.PlayerModelPart
+Compiled from "PlayerModelPart.java"
+public final class net.minecraft.world.entity.player.PlayerModelPart extends java.lang.Enum<net.minecraft.world.entity.player.PlayerModelPart> implements net.minecraft.util.StringRepresentable {
+  public static final net.minecraft.world.entity.player.PlayerModelPart CAPE;
+    descriptor: Lnet/minecraft/world/entity/player/PlayerModelPart;
+  public static final net.minecraft.world.entity.player.PlayerModelPart JACKET;
+    descriptor: Lnet/minecraft/world/entity/player/PlayerModelPart;
+  public static final net.minecraft.world.entity.player.PlayerModelPart LEFT_SLEEVE;
+    descriptor: Lnet/minecraft/world/entity/player/PlayerModelPart;
+  public static final net.minecraft.world.entity.player.PlayerModelPart RIGHT_SLEEVE;
+    descriptor: Lnet/minecraft/world/entity/player/PlayerModelPart;
+  public static final net.minecraft.world.entity.player.PlayerModelPart LEFT_PANTS_LEG;
+    descriptor: Lnet/minecraft/world/entity/player/PlayerModelPart;
+  public static final net.minecraft.world.entity.player.PlayerModelPart RIGHT_PANTS_LEG;
+    descriptor: Lnet/minecraft/world/entity/player/PlayerModelPart;
+  public static final net.minecraft.world.entity.player.PlayerModelPart HAT;
+    descriptor: Lnet/minecraft/world/entity/player/PlayerModelPart;
+  public static final com.mojang.serialization.Codec<net.minecraft.world.entity.player.PlayerModelPart> CODEC;
+    descriptor: Lcom/mojang/serialization/Codec;
+  private final int bit;
+    descriptor: I
+  private final int mask;
+    descriptor: I
+  private final java.lang.String id;
+    descriptor: Ljava/lang/String;
+  private final net.minecraft.network.chat.Component name;
+    descriptor: Lnet/minecraft/network/chat/Component;
+  private static final net.minecraft.world.entity.player.PlayerModelPart[] $VALUES;
+    descriptor: [Lnet/minecraft/world/entity/player/PlayerModelPart;
+  public static net.minecraft.world.entity.player.PlayerModelPart[] values();
+    descriptor: ()[Lnet/minecraft/world/entity/player/PlayerModelPart;
+
+  public static net.minecraft.world.entity.player.PlayerModelPart valueOf(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lnet/minecraft/world/entity/player/PlayerModelPart;
+
+  private net.minecraft.world.entity.player.PlayerModelPart(int, java.lang.String);
+    descriptor: (Ljava/lang/String;IILjava/lang/String;)V
+
+  public int getMask();
+    descriptor: ()I
+
+  public int getBit();
+    descriptor: ()I
+
+  public java.lang.String getId();
+    descriptor: ()Ljava/lang/String;
+
+  public net.minecraft.network.chat.Component getName();
+    descriptor: ()Lnet/minecraft/network/chat/Component;
+
+  public java.lang.String getSerializedName();
+    descriptor: ()Ljava/lang/String;
+
+  private static net.minecraft.world.entity.player.PlayerModelPart[] $values();
+    descriptor: ()[Lnet/minecraft/world/entity/player/PlayerModelPart;
+
+  static {};
+    descriptor: ()V
+}
+
+===== net.minecraft.world.entity.player.PlayerModelType
+Compiled from "PlayerModelType.java"
+public final class net.minecraft.world.entity.player.PlayerModelType extends java.lang.Enum<net.minecraft.world.entity.player.PlayerModelType> implements net.minecraft.util.StringRepresentable {
+  public static final net.minecraft.world.entity.player.PlayerModelType SLIM;
+    descriptor: Lnet/minecraft/world/entity/player/PlayerModelType;
+  public static final net.minecraft.world.entity.player.PlayerModelType WIDE;
+    descriptor: Lnet/minecraft/world/entity/player/PlayerModelType;
+  public static final com.mojang.serialization.Codec<net.minecraft.world.entity.player.PlayerModelType> CODEC;
+    descriptor: Lcom/mojang/serialization/Codec;
+  private static final java.util.function.Function<java.lang.String, net.minecraft.world.entity.player.PlayerModelType> NAME_LOOKUP;
+    descriptor: Ljava/util/function/Function;
+  public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, net.minecraft.world.entity.player.PlayerModelType> STREAM_CODEC;
+    descriptor: Lnet/minecraft/network/codec/StreamCodec;
+  private final java.lang.String id;
+    descriptor: Ljava/lang/String;
+  private final java.lang.String legacyServicesId;
+    descriptor: Ljava/lang/String;
+  private static final net.minecraft.world.entity.player.PlayerModelType[] $VALUES;
+    descriptor: [Lnet/minecraft/world/entity/player/PlayerModelType;
+  public static net.minecraft.world.entity.player.PlayerModelType[] values();
+    descriptor: ()[Lnet/minecraft/world/entity/player/PlayerModelType;
+
+  public static net.minecraft.world.entity.player.PlayerModelType valueOf(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lnet/minecraft/world/entity/player/PlayerModelType;
+
+  private net.minecraft.world.entity.player.PlayerModelType(java.lang.String, java.lang.String);
+    descriptor: (Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;)V
+
+  public static net.minecraft.world.entity.player.PlayerModelType byLegacyServicesName(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lnet/minecraft/world/entity/player/PlayerModelType;
+
+  public java.lang.String getSerializedName();
+    descriptor: ()Ljava/lang/String;
+
+  private static java.lang.Boolean method_74138(net.minecraft.world.entity.player.PlayerModelType);
+    descriptor: (Lnet/minecraft/world/entity/player/PlayerModelType;)Ljava/lang/Boolean;
+
+  private static net.minecraft.world.entity.player.PlayerModelType method_74139(java.lang.Boolean);
+    descriptor: (Ljava/lang/Boolean;)Lnet/minecraft/world/entity/player/PlayerModelType;
+
+  private static java.lang.String method_74672(net.minecraft.world.entity.player.PlayerModelType);
+    descriptor: (Lnet/minecraft/world/entity/player/PlayerModelType;)Ljava/lang/String;
+
+  private static net.minecraft.world.entity.player.PlayerModelType[] $values();
+    descriptor: ()[Lnet/minecraft/world/entity/player/PlayerModelType;
+
+  static {};
+    descriptor: ()V
+}
+
+===== net.minecraft.world.entity.player.PlayerSkin
+Compiled from "PlayerSkin.java"
+public final class net.minecraft.world.entity.player.PlayerSkin extends java.lang.Record {
+  private final net.minecraft.core.ClientAsset$Texture body;
+    descriptor: Lnet/minecraft/core/ClientAsset$Texture;
+  private final net.minecraft.core.ClientAsset$Texture cape;
+    descriptor: Lnet/minecraft/core/ClientAsset$Texture;
+  private final net.minecraft.core.ClientAsset$Texture elytra;
+    descriptor: Lnet/minecraft/core/ClientAsset$Texture;
+  private final net.minecraft.world.entity.player.PlayerModelType model;
+    descriptor: Lnet/minecraft/world/entity/player/PlayerModelType;
+  private final boolean secure;
+    descriptor: Z
+  public net.minecraft.world.entity.player.PlayerSkin(net.minecraft.core.ClientAsset$Texture, net.minecraft.core.ClientAsset$Texture, net.minecraft.core.ClientAsset$Texture, net.minecraft.world.entity.player.PlayerModelType, boolean);
+    descriptor: (Lnet/minecraft/core/ClientAsset$Texture;Lnet/minecraft/core/ClientAsset$Texture;Lnet/minecraft/core/ClientAsset$Texture;Lnet/minecraft/world/entity/player/PlayerModelType;Z)V
+
+  public static net.minecraft.world.entity.player.PlayerSkin insecure(net.minecraft.core.ClientAsset$Texture, net.minecraft.core.ClientAsset$Texture, net.minecraft.core.ClientAsset$Texture, net.minecraft.world.entity.player.PlayerModelType);
+    descriptor: (Lnet/minecraft/core/ClientAsset$Texture;Lnet/minecraft/core/ClientAsset$Texture;Lnet/minecraft/core/ClientAsset$Texture;Lnet/minecraft/world/entity/player/PlayerModelType;)Lnet/minecraft/world/entity/player/PlayerSkin;
+
+  public net.minecraft.world.entity.player.PlayerSkin with(net.minecraft.world.entity.player.PlayerSkin$Patch);
+    descriptor: (Lnet/minecraft/world/entity/player/PlayerSkin$Patch;)Lnet/minecraft/world/entity/player/PlayerSkin;
+
+  public final java.lang.String toString();
+    descriptor: ()Ljava/lang/String;
+
+  public final int hashCode();
+    descriptor: ()I
+
+  public final boolean equals(java.lang.Object);
+    descriptor: (Ljava/lang/Object;)Z
+
+  public net.minecraft.core.ClientAsset$Texture body();
+    descriptor: ()Lnet/minecraft/core/ClientAsset$Texture;
+
+  public net.minecraft.core.ClientAsset$Texture cape();
+    descriptor: ()Lnet/minecraft/core/ClientAsset$Texture;
+
+  public net.minecraft.core.ClientAsset$Texture elytra();
+    descriptor: ()Lnet/minecraft/core/ClientAsset$Texture;
+
+  public net.minecraft.world.entity.player.PlayerModelType model();
+    descriptor: ()Lnet/minecraft/world/entity/player/PlayerModelType;
+
+  public boolean secure();
+    descriptor: ()Z
+}
+

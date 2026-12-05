@@ -1,0 +1,325 @@
+===== net.minecraft.client.renderer.ItemInHandRenderer
+Compiled from "ItemInHandRenderer.java"
+public class net.minecraft.client.renderer.ItemInHandRenderer {
+  private static final net.minecraft.client.renderer.rendertype.RenderType MAP_BACKGROUND;
+    descriptor: Lnet/minecraft/client/renderer/rendertype/RenderType;
+  private static final net.minecraft.client.renderer.rendertype.RenderType MAP_BACKGROUND_CHECKERBOARD;
+    descriptor: Lnet/minecraft/client/renderer/rendertype/RenderType;
+  private static final float ITEM_SWING_X_POS_SCALE;
+    descriptor: F
+  private static final float ITEM_SWING_Y_POS_SCALE;
+    descriptor: F
+  private static final float ITEM_SWING_Z_POS_SCALE;
+    descriptor: F
+  private static final float ITEM_HEIGHT_SCALE;
+    descriptor: F
+  private static final float ITEM_POS_X;
+    descriptor: F
+  private static final float ITEM_POS_Y;
+    descriptor: F
+  private static final float ITEM_POS_Z;
+    descriptor: F
+  private static final float ITEM_PRESWING_ROT_Y;
+    descriptor: F
+  private static final float ITEM_SWING_X_ROT_AMOUNT;
+    descriptor: F
+  private static final float ITEM_SWING_Y_ROT_AMOUNT;
+    descriptor: F
+  private static final float ITEM_SWING_Z_ROT_AMOUNT;
+    descriptor: F
+  private static final float EAT_JIGGLE_X_ROT_AMOUNT;
+    descriptor: F
+  private static final float EAT_JIGGLE_Y_ROT_AMOUNT;
+    descriptor: F
+  private static final float EAT_JIGGLE_Z_ROT_AMOUNT;
+    descriptor: F
+  private static final float EAT_JIGGLE_X_POS_SCALE;
+    descriptor: F
+  private static final float EAT_JIGGLE_Y_POS_SCALE;
+    descriptor: F
+  private static final float EAT_JIGGLE_Z_POS_SCALE;
+    descriptor: F
+  private static final double EAT_JIGGLE_EXPONENT;
+    descriptor: D
+  private static final float EAT_EXTRA_JIGGLE_CUTOFF;
+    descriptor: F
+  private static final float EAT_EXTRA_JIGGLE_SCALE;
+    descriptor: F
+  private static final float ARM_SWING_X_POS_SCALE;
+    descriptor: F
+  private static final float ARM_SWING_Y_POS_SCALE;
+    descriptor: F
+  private static final float ARM_SWING_Z_POS_SCALE;
+    descriptor: F
+  private static final float ARM_SWING_Y_ROT_AMOUNT;
+    descriptor: F
+  private static final float ARM_SWING_Z_ROT_AMOUNT;
+    descriptor: F
+  private static final float ARM_HEIGHT_SCALE;
+    descriptor: F
+  private static final float ARM_POS_SCALE;
+    descriptor: F
+  private static final float ARM_POS_X;
+    descriptor: F
+  private static final float ARM_POS_Y;
+    descriptor: F
+  private static final float ARM_POS_Z;
+    descriptor: F
+  private static final float ARM_PRESWING_ROT_Y;
+    descriptor: F
+  private static final float ARM_PREROTATION_X_OFFSET;
+    descriptor: F
+  private static final float ARM_PREROTATION_Y_OFFSET;
+    descriptor: F
+  private static final float ARM_PREROTATION_Z_OFFSET;
+    descriptor: F
+  private static final float ARM_POSTROTATION_X_OFFSET;
+    descriptor: F
+  private static final int ARM_ROT_X;
+    descriptor: I
+  private static final int ARM_ROT_Y;
+    descriptor: I
+  private static final int ARM_ROT_Z;
+    descriptor: I
+  private static final float MAP_SWING_X_POS_SCALE;
+    descriptor: F
+  private static final float MAP_SWING_Z_POS_SCALE;
+    descriptor: F
+  private static final float MAP_HANDS_POS_X;
+    descriptor: F
+  private static final float MAP_HANDS_POS_Y;
+    descriptor: F
+  private static final float MAP_HANDS_POS_Z;
+    descriptor: F
+  private static final float MAP_HANDS_HEIGHT_SCALE;
+    descriptor: F
+  private static final float MAP_HANDS_TILT_SCALE;
+    descriptor: F
+  private static final float MAP_PLAYER_PITCH_SCALE;
+    descriptor: F
+  private static final float MAP_HANDS_Z_ROT_AMOUNT;
+    descriptor: F
+  private static final float MAPHAND_X_ROT_AMOUNT;
+    descriptor: F
+  private static final float MAPHAND_Y_ROT_AMOUNT;
+    descriptor: F
+  private static final float MAPHAND_Z_ROT_AMOUNT;
+    descriptor: F
+  private static final float MAP_HAND_X_POS;
+    descriptor: F
+  private static final float MAP_HAND_Y_POS;
+    descriptor: F
+  private static final float MAP_HAND_Z_POS;
+    descriptor: F
+  private static final float MAP_SWING_X_ROT_AMOUNT;
+    descriptor: F
+  private static final float MAP_PRE_ROT_SCALE;
+    descriptor: F
+  private static final float MAP_GLOBAL_X_POS;
+    descriptor: F
+  private static final float MAP_GLOBAL_Y_POS;
+    descriptor: F
+  private static final float MAP_GLOBAL_Z_POS;
+    descriptor: F
+  private static final float MAP_FINAL_SCALE;
+    descriptor: F
+  private static final int MAP_BORDER;
+    descriptor: I
+  private static final int MAP_HEIGHT;
+    descriptor: I
+  private static final int MAP_WIDTH;
+    descriptor: I
+  private static final float BOW_CHARGE_X_POS_SCALE;
+    descriptor: F
+  private static final float BOW_CHARGE_Y_POS_SCALE;
+    descriptor: F
+  private static final float BOW_CHARGE_Z_POS_SCALE;
+    descriptor: F
+  private static final float BOW_CHARGE_SHAKE_X_SCALE;
+    descriptor: F
+  private static final float BOW_CHARGE_SHAKE_Y_SCALE;
+    descriptor: F
+  private static final float BOW_CHARGE_SHAKE_Z_SCALE;
+    descriptor: F
+  private static final float BOW_CHARGE_Z_SCALE;
+    descriptor: F
+  private static final float BOW_MIN_SHAKE_CHARGE;
+    descriptor: F
+  private final net.minecraft.client.Minecraft minecraft;
+    descriptor: Lnet/minecraft/client/Minecraft;
+  private final net.minecraft.client.renderer.state.MapRenderState mapRenderState;
+    descriptor: Lnet/minecraft/client/renderer/state/MapRenderState;
+  private net.minecraft.world.item.ItemStack mainHandItem;
+    descriptor: Lnet/minecraft/world/item/ItemStack;
+  private net.minecraft.world.item.ItemStack offHandItem;
+    descriptor: Lnet/minecraft/world/item/ItemStack;
+  private float mainHandHeight;
+    descriptor: F
+  private float oMainHandHeight;
+    descriptor: F
+  private float offHandHeight;
+    descriptor: F
+  private float oOffHandHeight;
+    descriptor: F
+  private final net.minecraft.client.renderer.entity.EntityRenderDispatcher entityRenderDispatcher;
+    descriptor: Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;
+  private final net.minecraft.client.renderer.item.ItemModelResolver itemModelResolver;
+    descriptor: Lnet/minecraft/client/renderer/item/ItemModelResolver;
+  public net.minecraft.client.renderer.ItemInHandRenderer(net.minecraft.client.Minecraft, net.minecraft.client.renderer.entity.EntityRenderDispatcher, net.minecraft.client.renderer.item.ItemModelResolver);
+    descriptor: (Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;Lnet/minecraft/client/renderer/item/ItemModelResolver;)V
+
+  public void renderItem(net.minecraft.world.entity.LivingEntity, net.minecraft.world.item.ItemStack, net.minecraft.world.item.ItemDisplayContext, com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int);
+    descriptor: (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemDisplayContext;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V
+
+  private float calculateMapTilt(float);
+    descriptor: (F)F
+
+  private void renderMapHand(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int, net.minecraft.world.entity.HumanoidArm);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/world/entity/HumanoidArm;)V
+
+  private void renderOneHandedMap(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int, float, net.minecraft.world.entity.HumanoidArm, float, net.minecraft.world.item.ItemStack);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IFLnet/minecraft/world/entity/HumanoidArm;FLnet/minecraft/world/item/ItemStack;)V
+
+  private void renderTwoHandedMap(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int, float, float, float);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IFFF)V
+
+  private void renderMap(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int, net.minecraft.world.item.ItemStack);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/world/item/ItemStack;)V
+
+  private void renderPlayerArm(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int, float, float, net.minecraft.world.entity.HumanoidArm);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;IFFLnet/minecraft/world/entity/HumanoidArm;)V
+
+  private void applyEatTransform(com.mojang.blaze3d.vertex.PoseStack, float, net.minecraft.world.entity.HumanoidArm, net.minecraft.world.item.ItemStack, net.minecraft.world.entity.player.Player);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;FLnet/minecraft/world/entity/HumanoidArm;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/player/Player;)V
+
+  private void applyBrushTransform(com.mojang.blaze3d.vertex.PoseStack, float, net.minecraft.world.entity.HumanoidArm, net.minecraft.world.entity.player.Player);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;FLnet/minecraft/world/entity/HumanoidArm;Lnet/minecraft/world/entity/player/Player;)V
+
+  private void applyItemArmAttackTransform(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.world.entity.HumanoidArm, float);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/entity/HumanoidArm;F)V
+
+  private void applyItemArmTransform(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.world.entity.HumanoidArm, float);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/world/entity/HumanoidArm;F)V
+
+  public void renderHandsWithItems(float, com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, net.minecraft.client.player.LocalPlayer, int);
+    descriptor: (FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/player/LocalPlayer;I)V
+
+  static net.minecraft.client.renderer.ItemInHandRenderer$HandRenderSelection evaluateWhichHandsToRender(net.minecraft.client.player.LocalPlayer);
+    descriptor: (Lnet/minecraft/client/player/LocalPlayer;)Lnet/minecraft/client/renderer/ItemInHandRenderer$HandRenderSelection;
+
+  private static net.minecraft.client.renderer.ItemInHandRenderer$HandRenderSelection selectionUsingItemWhileHoldingBowLike(net.minecraft.client.player.LocalPlayer);
+    descriptor: (Lnet/minecraft/client/player/LocalPlayer;)Lnet/minecraft/client/renderer/ItemInHandRenderer$HandRenderSelection;
+
+  private static boolean isChargedCrossbow(net.minecraft.world.item.ItemStack);
+    descriptor: (Lnet/minecraft/world/item/ItemStack;)Z
+
+  private void renderArmWithItem(net.minecraft.client.player.AbstractClientPlayer, float, float, net.minecraft.world.InteractionHand, float, net.minecraft.world.item.ItemStack, float, com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int);
+    descriptor: (Lnet/minecraft/client/player/AbstractClientPlayer;FFLnet/minecraft/world/InteractionHand;FLnet/minecraft/world/item/ItemStack;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V
+
+  private void swingArm(float, com.mojang.blaze3d.vertex.PoseStack, int, net.minecraft.world.entity.HumanoidArm);
+    descriptor: (FLcom/mojang/blaze3d/vertex/PoseStack;ILnet/minecraft/world/entity/HumanoidArm;)V
+
+  private boolean shouldInstantlyReplaceVisibleItem(net.minecraft.world.item.ItemStack, net.minecraft.world.item.ItemStack);
+    descriptor: (Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/item/ItemStack;)Z
+
+  public void tick();
+    descriptor: ()V
+
+  public void itemUsed(net.minecraft.world.InteractionHand);
+    descriptor: (Lnet/minecraft/world/InteractionHand;)V
+
+  private static void method_73476(int, com.mojang.blaze3d.vertex.PoseStack$Pose, com.mojang.blaze3d.vertex.VertexConsumer);
+    descriptor: (ILcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;)V
+
+  static {};
+    descriptor: ()V
+}
+
+===== net.minecraft.client.renderer.entity.layers.ItemInHandLayer
+Compiled from "ItemInHandLayer.java"
+public class net.minecraft.client.renderer.entity.layers.ItemInHandLayer<S extends net.minecraft.client.renderer.entity.state.ArmedEntityRenderState, M extends net.minecraft.client.model.EntityModel<S> & net.minecraft.client.model.ArmedModel> extends net.minecraft.client.renderer.entity.layers.RenderLayer<S, M> {
+  public net.minecraft.client.renderer.entity.layers.ItemInHandLayer(net.minecraft.client.renderer.entity.RenderLayerParent<S, M>);
+    descriptor: (Lnet/minecraft/client/renderer/entity/RenderLayerParent;)V
+
+  public void submit(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int, S, float, float);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/ArmedEntityRenderState;FF)V
+
+  protected void submitArmWithItem(S, net.minecraft.client.renderer.item.ItemStackRenderState, net.minecraft.world.item.ItemStack, net.minecraft.world.entity.HumanoidArm, com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/ArmedEntityRenderState;Lnet/minecraft/client/renderer/item/ItemStackRenderState;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V
+
+  public void submit(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int, net.minecraft.client.renderer.entity.state.EntityRenderState, float, float);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/EntityRenderState;FF)V
+}
+
+===== net.minecraft.client.renderer.entity.layers.PlayerItemInHandLayer
+Compiled from "PlayerItemInHandLayer.java"
+public class net.minecraft.client.renderer.entity.layers.PlayerItemInHandLayer<S extends net.minecraft.client.renderer.entity.state.AvatarRenderState, M extends net.minecraft.client.model.EntityModel<S> & net.minecraft.client.model.ArmedModel & net.minecraft.client.model.HeadedModel> extends net.minecraft.client.renderer.entity.layers.ItemInHandLayer<S, M> {
+  private static final float X_ROT_MIN;
+    descriptor: F
+  private static final float X_ROT_MAX;
+    descriptor: F
+  public net.minecraft.client.renderer.entity.layers.PlayerItemInHandLayer(net.minecraft.client.renderer.entity.RenderLayerParent<S, M>);
+    descriptor: (Lnet/minecraft/client/renderer/entity/RenderLayerParent;)V
+
+  protected void submitArmWithItem(S, net.minecraft.client.renderer.item.ItemStackRenderState, net.minecraft.world.item.ItemStack, net.minecraft.world.entity.HumanoidArm, com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lnet/minecraft/client/renderer/item/ItemStackRenderState;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V
+
+  private void renderItemHeldToEye(S, net.minecraft.world.entity.HumanoidArm, com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V
+
+  protected void submitArmWithItem(net.minecraft.client.renderer.entity.state.ArmedEntityRenderState, net.minecraft.client.renderer.item.ItemStackRenderState, net.minecraft.world.item.ItemStack, net.minecraft.world.entity.HumanoidArm, com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/ArmedEntityRenderState;Lnet/minecraft/client/renderer/item/ItemStackRenderState;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V
+}
+
+===== net.minecraft.world.entity.HumanoidArm
+Compiled from "HumanoidArm.java"
+public final class net.minecraft.world.entity.HumanoidArm extends java.lang.Enum<net.minecraft.world.entity.HumanoidArm> implements net.minecraft.util.StringRepresentable {
+  public static final net.minecraft.world.entity.HumanoidArm LEFT;
+    descriptor: Lnet/minecraft/world/entity/HumanoidArm;
+  public static final net.minecraft.world.entity.HumanoidArm RIGHT;
+    descriptor: Lnet/minecraft/world/entity/HumanoidArm;
+  public static final com.mojang.serialization.Codec<net.minecraft.world.entity.HumanoidArm> CODEC;
+    descriptor: Lcom/mojang/serialization/Codec;
+  private static final java.util.function.IntFunction<net.minecraft.world.entity.HumanoidArm> BY_ID;
+    descriptor: Ljava/util/function/IntFunction;
+  public static final net.minecraft.network.codec.StreamCodec<io.netty.buffer.ByteBuf, net.minecraft.world.entity.HumanoidArm> STREAM_CODEC;
+    descriptor: Lnet/minecraft/network/codec/StreamCodec;
+  private final int id;
+    descriptor: I
+  private final java.lang.String name;
+    descriptor: Ljava/lang/String;
+  private final net.minecraft.network.chat.Component caption;
+    descriptor: Lnet/minecraft/network/chat/Component;
+  private static final net.minecraft.world.entity.HumanoidArm[] $VALUES;
+    descriptor: [Lnet/minecraft/world/entity/HumanoidArm;
+  public static net.minecraft.world.entity.HumanoidArm[] values();
+    descriptor: ()[Lnet/minecraft/world/entity/HumanoidArm;
+
+  public static net.minecraft.world.entity.HumanoidArm valueOf(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lnet/minecraft/world/entity/HumanoidArm;
+
+  private net.minecraft.world.entity.HumanoidArm(int, java.lang.String, java.lang.String);
+    descriptor: (Ljava/lang/String;IILjava/lang/String;Ljava/lang/String;)V
+
+  public net.minecraft.world.entity.HumanoidArm getOpposite();
+    descriptor: ()Lnet/minecraft/world/entity/HumanoidArm;
+
+  public net.minecraft.network.chat.Component caption();
+    descriptor: ()Lnet/minecraft/network/chat/Component;
+
+  public java.lang.String getSerializedName();
+    descriptor: ()Ljava/lang/String;
+
+  private static int method_76441(net.minecraft.world.entity.HumanoidArm);
+    descriptor: (Lnet/minecraft/world/entity/HumanoidArm;)I
+
+  private static int method_76443(net.minecraft.world.entity.HumanoidArm);
+    descriptor: (Lnet/minecraft/world/entity/HumanoidArm;)I
+
+  private static net.minecraft.world.entity.HumanoidArm[] $values();
+    descriptor: ()[Lnet/minecraft/world/entity/HumanoidArm;
+
+  static {};
+    descriptor: ()V
+}
+
