@@ -18,6 +18,8 @@ public final class MotionMode {
 	public static final int FLAG_CRAWL_MODE = 8;
 	/** The web tornado is running around this player (set by the server). */
 	public static final int FLAG_TORNADO = 16;
+	/** The web combo is running: the player fights with the combat pose (set by the server). */
+	public static final int FLAG_COMBO = 32;
 
 	private MotionMode() {
 	}

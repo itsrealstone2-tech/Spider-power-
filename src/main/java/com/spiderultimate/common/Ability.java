@@ -18,7 +18,8 @@ public enum Ability {
 	MULTI_WEB,
 	SPIDER_JUMP,
 	WEB_SLAM,
-	WEB_TORNADO;
+	WEB_TORNADO,
+	WEB_COMBO;
 
 	public Ability next() {
 		Ability[] all = values();
@@ -46,6 +47,7 @@ public enum Ability {
 			case SPIDER_JUMP -> c.spiderJump;
 			case WEB_SLAM -> c.webSlam;
 			case WEB_TORNADO -> c.webTornado;
+			case WEB_COMBO -> c.webCombo;
 		};
 	}
 }
