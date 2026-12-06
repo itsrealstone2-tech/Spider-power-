@@ -9,6 +9,7 @@ import com.spiderultimate.common.MotionMode;
 import com.spiderultimate.common.PoseData;
 import com.spiderultimate.config.SpiderConfig;
 import com.spiderultimate.physics.V3;
+import com.spiderultimate.server.PlayerData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.Avatar;
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 
+import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
@@ -59,9 +61,22 @@ public final class PoseRender {
 		public float leanRoll;
 		/** Head-first direction while zipping (null otherwise). */
 		public V3 zipDir;
+		/** Weights (0..1) of the combo fight pose, the tornado pose and the tuck while turning a wall corner. */
+		public float combo;
+		public float tornado;
+		public float corner;
+	}
+
+	/** Smoothed weights of the poses that are driven by flags, one per player. */
+	private static final class Extra {
+		float combo;
+		float tornado;
+		float corner;
+		int lastAge = -1;
 	}
 
 	private static final Map<AvatarRenderState, Info> INFO = new WeakHashMap<>();
+	private static final Map<Integer, Extra> EXTRA = new HashMap<>();
 	/** Scratch for {@link ArmMath#aim}; the render thread is the only user. */
 	private static final float[] ANGLES = new float[2];
 
@@ -96,10 +111,32 @@ public final class PoseRender {
 		float swing = Mth.lerp(partial, r.prevSwing, r.swing);
 		float zip = Mth.lerp(partial, r.prevZip, r.zip);
 		float perch = Mth.lerp(partial, r.prevPerch, r.perch);
+
+		// poses driven by server flags: smoothed once per game tick
+		Extra ex = EXTRA.computeIfAbsent(entity.getId(), k -> new Extra());
+		if (ex.lastAge != r.age) {
+			ex.lastAge = r.age;
+			boolean comboOn = (pose.flags & MotionMode.FLAG_COMBO) != 0
+				|| (local && ClientState.cooldowns[PlayerData.CD_COMBO] > 0);
+			boolean tornadoOn = (pose.flags & MotionMode.FLAG_TORNADO) != 0
+				|| (local && ClientState.cooldowns[PlayerData.CD_TORNADO] > 0);
+			ex.combo += ((comboOn ? 1.0F : 0.0F) - ex.combo) * 0.35F;
+			ex.tornado += ((tornadoOn ? 1.0F : 0.0F) - ex.tornado) * 0.3F;
+			ex.corner *= 0.9F;
+			V3 pn = pose.normal();
+			if (blend > 0.5F && pn.lengthSqr() > 1.0E-6 && r.normal.dot(pn.normalize()) < 0.85) {
+				ex.corner = 1.0F;
+			}
+		}
+		if (EXTRA.size() > 128) {
+			EXTRA.clear();
+		}
+
 		ArmAim.Reach reachL = ArmAim.reach(entity, true, partial);
 		ArmAim.Reach reachR = ArmAim.reach(entity, false, partial);
 		if (blend < 0.02F && glide < 0.02F && pose.trick < 0.0F && anchors == 0 && !shootingL && !shootingR
-			&& reachL == null && reachR == null && landing <= 0.0F && swing < 0.02F && zip < 0.02F) {
+			&& reachL == null && reachR == null && landing <= 0.0F && swing < 0.02F && zip < 0.02F
+			&& ex.combo < 0.02F && ex.tornado < 0.02F) {
 			INFO.remove(state);
 			return;
 		}
@@ -120,6 +157,9 @@ public final class PoseRender {
 		i.swing = swing;
 		i.zip = zip;
 		i.perch = perch;
+		i.combo = ex.combo;
+		i.tornado = ex.tornado;
+		i.corner = ex.corner;
 		i.vel = new V3(pose.vx, pose.vy, pose.vz);
 		computeLean(i, state.bodyRot);
 		i.age = state.ageInTicks;
@@ -287,6 +327,16 @@ public final class PoseRender {
 				model.leftLeg.zRot = Mth.lerp(k, model.leftLeg.zRot, -0.50F);
 				model.head.yRot = Mth.sin(i.age * 0.045F) * 0.55F * k;
 			}
+			if (i.corner > 0.02F) {
+				// turning a corner: knees pulled up, arms and legs spread wide to catch the new surface
+				float k = Mth.clamp(i.corner, 0.0F, 1.0F);
+				model.rightLeg.xRot = Mth.lerp(k, model.rightLeg.xRot, -1.05F);
+				model.leftLeg.xRot = Mth.lerp(k, model.leftLeg.xRot, -0.70F);
+				model.rightLeg.zRot = Mth.lerp(k, model.rightLeg.zRot, 0.50F);
+				model.leftLeg.zRot = Mth.lerp(k, model.leftLeg.zRot, -0.50F);
+				model.rightArm.zRot = Mth.lerp(k, model.rightArm.zRot, -0.80F);
+				model.leftArm.zRot = Mth.lerp(k, model.leftArm.zRot, 0.80F);
+			}
 		} else if (i.landing > 0.0F) {
 			// hero landing: one fist forward on the ground, the other arm out behind, one knee forward, one leg back
 			float l = i.landing;
@@ -326,6 +376,43 @@ public final class PoseRender {
 				model.leftArm.zRot = Mth.lerp(k, model.leftArm.zRot, -0.40F);
 			}
 		}
+
+		if (!i.wallOrCeiling && i.glide < 0.3F) {
+			if (i.tornado > 0.02F) {
+				// web tornado: arms thrown wide and up, legs apart, the hands wave as the web spins
+				float k = Mth.clamp(i.tornado, 0.0F, 1.0F);
+				float wave = Mth.sin(i.age * 0.5F) * 0.12F;
+				model.rightArm.xRot = Mth.lerp(k, model.rightArm.xRot, -0.35F + wave);
+				model.leftArm.xRot = Mth.lerp(k, model.leftArm.xRot, -0.35F - wave);
+				model.rightArm.zRot = Mth.lerp(k, model.rightArm.zRot, 1.75F);
+				model.leftArm.zRot = Mth.lerp(k, model.leftArm.zRot, -1.75F);
+				model.rightLeg.xRot = Mth.lerp(k, model.rightLeg.xRot, -0.10F);
+				model.leftLeg.xRot = Mth.lerp(k, model.leftLeg.xRot, 0.10F);
+				model.rightLeg.zRot = Mth.lerp(k, model.rightLeg.zRot, 0.28F);
+				model.leftLeg.zRot = Mth.lerp(k, model.leftLeg.zRot, -0.28F);
+				model.head.xRot = Mth.lerp(k, model.head.xRot, -0.15F);
+			}
+			if (i.combo > 0.02F) {
+				// web combo: fighting stance, the fists punch one after the other every five ticks
+				float k = Mth.clamp(i.combo, 0.0F, 1.0F);
+				float phase = i.age / 5.0F;
+				int index = (int) Math.floor(phase);
+				float punch = Mth.sin((phase - index) * (float) Math.PI);
+				boolean rightPunch = (index & 1) == 0;
+				float pr = rightPunch ? punch : 0.0F;
+				float pl = rightPunch ? 0.0F : punch;
+				model.rightArm.xRot = Mth.lerp(k, model.rightArm.xRot, -1.0F - 0.55F * pr);
+				model.leftArm.xRot = Mth.lerp(k, model.leftArm.xRot, -1.0F - 0.55F * pl);
+				model.rightArm.yRot = Mth.lerp(k, model.rightArm.yRot, -0.35F + 0.15F * pr);
+				model.leftArm.yRot = Mth.lerp(k, model.leftArm.yRot, 0.35F - 0.15F * pl);
+				model.rightArm.zRot = Mth.lerp(k, model.rightArm.zRot, 0.05F);
+				model.leftArm.zRot = Mth.lerp(k, model.leftArm.zRot, -0.05F);
+				model.rightLeg.xRot = Mth.lerp(k, model.rightLeg.xRot, -0.45F);
+				model.leftLeg.xRot = Mth.lerp(k, model.leftLeg.xRot, 0.35F);
+				model.rightLeg.zRot = Mth.lerp(k, model.rightLeg.zRot, 0.10F);
+				model.leftLeg.zRot = Mth.lerp(k, model.leftLeg.zRot, -0.10F);
+			}
+		}
 		// An arm that shoots or holds a web points at where the web goes: the wrist aims at the target, there is no
 		// item in the hand. A short kick runs up the arm when the web leaves.
 		if (!i.wallOrCeiling && i.glide < 0.3F) {
@@ -353,6 +440,7 @@ public final class PoseRender {
 
 	public static void clear() {
 		INFO.clear();
+		EXTRA.clear();
 	}
 
 	/** True when the given motion mode makes the model lie flat (used by tests and tools). */
