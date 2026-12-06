@@ -27,8 +27,8 @@ import java.util.Set;
 
 /**
  * Extra web visuals that belong to single web modes: the cord that holds a pulled target, the cocoon around a trapped
- * one, the shell that a web bomb throws out, the sheet between the two ropes of a dual web and the flash at the wrist
- * when a web leaves. They are started when a flying web arrives (see {@link ClientState#flying}).
+ * one, the shell that a web bomb throws out, the big web field of Rapid Fire, the sheet between the two ropes of a dual
+ * web and the flash at the wrist when a web leaves. They are started when a flying web arrives.
  */
 public final class ExtraRender {
 	private static final QuadBatch BATCH = new QuadBatch();
@@ -72,9 +72,24 @@ public final class ExtraRender {
 		}
 	}
 
+	/** The Rapid Fire web field: a large web dome around the impact point. */
+	private static final class Field {
+		final Vec3 center;
+		final double radius;
+		final int duration;
+		int age;
+
+		Field(Vec3 center, double radius, int duration) {
+			this.center = center;
+			this.radius = radius;
+			this.duration = duration;
+		}
+	}
+
 	private static final List<Tether> TETHERS = new ArrayList<>();
 	private static final List<Wrap> WRAPS = new ArrayList<>();
 	private static final List<Burst> BURSTS = new ArrayList<>();
+	private static final List<Field> FIELDS = new ArrayList<>();
 	private static final Set<ClientState.FlyingWeb> SEEN = Collections.newSetFromMap(new IdentityHashMap<>());
 
 	private ExtraRender() {
@@ -91,6 +106,7 @@ public final class ExtraRender {
 		TETHERS.clear();
 		WRAPS.clear();
 		BURSTS.clear();
+		FIELDS.clear();
 		SEEN.clear();
 	}
 
@@ -106,6 +122,7 @@ public final class ExtraRender {
 		TETHERS.removeIf(t -> ++t.age >= t.duration);
 		WRAPS.removeIf(w -> ++w.age >= w.duration);
 		BURSTS.removeIf(b -> ++b.age >= b.duration);
+		FIELDS.removeIf(f -> ++f.age >= f.duration);
 		SEEN.retainAll(ClientState.flying);
 		for (ClientState.FlyingWeb w : ClientState.flying) {
 			if (!w.handled || w.cancelled || !SEEN.add(w)) {
@@ -132,6 +149,17 @@ public final class ExtraRender {
 			}
 		} else if (w.mode == WebMode.BOMB.ordinal()) {
 			BURSTS.add(new Burst(at, c.bombRadius, 18));
+		} else if (w.mode == WebMode.RAPID.ordinal()) {
+			// same rule as the server: a shot within 4 blocks of a field only refreshes it
+			for (Field f : FIELDS) {
+				if (f.center.distanceToSqr(at) < 16.0) {
+					f.age = 0;
+					return;
+				}
+			}
+			if (FIELDS.size() < 8) {
+				FIELDS.add(new Field(at, c.rapidFieldRadius, c.rapidFieldTicks));
+			}
 		}
 	}
 
@@ -170,6 +198,9 @@ public final class ExtraRender {
 		ms.translate(-cam.x, -cam.y, -cam.z);
 		Matrix4fc m = ms.last().pose();
 
+		for (Field f : FIELDS) {
+			field(m, cam, f, partial, time);
+		}
 		for (Tether t : TETHERS) {
 			Entity shooter = mc.level.getEntity(t.shooter);
 			Entity target = mc.level.getEntity(t.target);
@@ -214,6 +245,40 @@ public final class ExtraRender {
 		}
 		ms.popPose();
 		BATCH.flush(mc);
+	}
+
+	/**
+	 * The Rapid Fire web field: a big web dome of the configured radius that grows open in a few ticks, breathes while
+	 * it lasts and fades out in the last second. The dome is the area where everything is slowed down.
+	 */
+	private static void field(Matrix4fc m, Vec3 cam, Field f, float partial, double time) {
+		double age = f.age + partial;
+		double grow = Math.min(1.0, age / 6.0);
+		double ease = 1.0 - (1.0 - grow) * (1.0 - grow);
+		float fade = (float) Math.max(0.0, Math.min(1.0, (f.duration - age) / 15.0));
+		double r = f.radius * ease * (1.0 + 0.012 * Math.sin(time * 0.25));
+		if (r < 0.3 || fade <= 0.02F) {
+			return;
+		}
+		shell(m, cam, f.center, r, r, time * 0.01, 14, 7, 0.07F, 0.75F * fade, 0.05F);
+		// a web disc on the floor of the field
+		final int spokes = 14;
+		for (int k = 0; k < spokes; k++) {
+			double a = time * 0.01 + k * Math.PI * 2.0 / spokes;
+			Vec3 tip = f.center.add(Math.cos(a) * r, 0.05, Math.sin(a) * r);
+			strip(m, cam, f.center.add(0, 0.05, 0), tip, 0.06F, 0.92F, 0.97F, 1.0F, 0.6F * fade);
+		}
+		for (double ring : new double[] {0.3, 0.6, 0.85}) {
+			for (int k = 0; k < spokes; k++) {
+				double a0 = time * 0.01 + k * Math.PI * 2.0 / spokes;
+				double a1 = a0 + Math.PI * 2.0 / spokes;
+				Vec3 p0 = f.center.add(Math.cos(a0) * r * ring, 0.05, Math.sin(a0) * r * ring);
+				Vec3 p1 = f.center.add(Math.cos(a1) * r * ring, 0.05, Math.sin(a1) * r * ring);
+				Vec3 mid = f.center.add(Math.cos((a0 + a1) * 0.5) * r * ring * 0.93, 0.05, Math.sin((a0 + a1) * 0.5) * r * ring * 0.93);
+				strip(m, cam, p0, mid, 0.05F, 0.92F, 0.97F, 1.0F, 0.6F * fade);
+				strip(m, cam, mid, p1, 0.05F, 0.92F, 0.97F, 1.0F, 0.6F * fade);
+			}
+		}
 	}
 
 	/** The flash at the wrist when a web leaves: a bright core and a short star of spokes. */
