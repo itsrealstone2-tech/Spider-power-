@@ -1,5 +1,6 @@
 package com.spiderultimate.client;
 
+import com.spiderultimate.client.render.ExtraRender;
 import com.spiderultimate.client.render.SpiderRenderer;
 import com.spiderultimate.common.Ability;
 import com.spiderultimate.common.MotionMode;
@@ -35,6 +36,7 @@ public class SpiderUltimateClient implements ClientModInitializer {
 		};
 		registerReceivers();
 		SpiderRenderer.init();
+		ExtraRender.init();
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT,
 			Identifier.fromNamespaceAndPath("spiderultimate", "hud"), SpiderHud::render);
 
