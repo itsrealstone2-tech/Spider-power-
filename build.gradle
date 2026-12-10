@@ -82,6 +82,19 @@ tasks.matching { it.name == 'compileClientJava' }.configureEach {
 	finalizedBy 'apiDump'
 }
 
+// Same idea for the class members that the powers code (display entities, commands, items) relies on.
+// It is attached to the common compile too, so the listing exists even when that compile fails.
+tasks.register('apiDumpPowers', Exec) {
+	enabled = runningOnCi
+	ignoreExitValue = true
+	workingDir = projectDir
+	commandLine 'bash', 'tools/ci/api_dump_powers.sh'
+}
+
+tasks.matching { it.name == 'compileJava' }.configureEach {
+	finalizedBy 'apiDumpPowers'
+}
+
 // Suit skins: the worn suit is painted on the player model (tools/generate_suit_skin.py). The workflow runs
 // tools/generate_assets.py first; this step then writes the suit skins and blanks the old armour layers.
 // If it cannot run, the old armour layers stay and the suits simply look like before.
@@ -93,4 +106,16 @@ tasks.register('generateSuitSkins', Exec) {
 
 tasks.matching { it.name == 'processResources' || it.name == 'sourcesJar' }.configureEach {
 	dependsOn 'generateSuitSkins'
+}
+
+// Textures and language entries of the extra powers (Void Trident texture, key and message names).
+// It runs after the workflow's generate_assets.py and merges its entries into the generated language file.
+tasks.register('generatePowerAssets', Exec) {
+	workingDir = projectDir
+	ignoreExitValue = true
+	commandLine 'python3', 'tools/generate_power_assets.py'
+}
+
+tasks.matching { it.name == 'processResources' || it.name == 'sourcesJar' }.configureEach {
+	dependsOn 'generatePowerAssets'
 }
