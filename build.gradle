@@ -1,3 +1,5 @@
+import net.fabricmc.loom.task.RemapJarTask
+
 plugins {
 	id 'net.fabricmc.fabric-loom-remap' version "${loom_version}"
 }
@@ -61,9 +63,46 @@ jar {
 	def projectName = project.name
 	inputs.property "projectName", projectName
 
+	// The Powers (Block Carry, Void Trident, Glitch Teleport) are a separate mod (Hero Powers) with their own jar.
+	// They are compiled in the same project, but they are not part of the Spider Ultimate jar.
+	exclude 'com/spiderultimate/powers/**'
+	exclude 'assets/heropowers/**'
+	exclude 'data/heropowers/**'
+
 	from("LICENSE") {
 		rename { "${it}_$projectName" }
 	}
+}
+
+// ---- Hero Powers jar -------------------------------------------------------------------------------------------
+// Packs only the powers (classes, assets, data) with their own fabric.mod.json (powers/fabric.mod.json), then
+// remaps it like the normal jar. The result is build/libs/heropowers-<version>.jar.
+def powersVersion = '1.0.0'
+
+def powersDevJar = tasks.register('powersDevJar', Jar) {
+	archiveBaseName = 'heropowers'
+	archiveVersion = powersVersion
+	archiveClassifier = 'dev'
+	destinationDirectory = layout.buildDirectory.dir('devlibs')
+	from(sourceSets.main.output) {
+		include 'com/spiderultimate/powers/**'
+		include 'assets/heropowers/**'
+		include 'data/heropowers/**'
+	}
+	from(sourceSets.client.output) {
+		include 'com/spiderultimate/powers/**'
+	}
+	from('powers/fabric.mod.json')
+}
+
+def powersRemapJar = tasks.register('remapPowersJar', RemapJarTask) {
+	dependsOn powersDevJar
+	inputFile = powersDevJar.flatMap { it.archiveFile }
+	archiveFileName = "heropowers-${powersVersion}.jar"
+}
+
+tasks.named('build') {
+	dependsOn powersRemapJar
 }
 
 // CI diagnostic only: after the client compile, list the exact Minecraft class members (javap) into /tmp/ci.
@@ -108,8 +147,7 @@ tasks.matching { it.name == 'processResources' || it.name == 'sourcesJar' }.conf
 	dependsOn 'generateSuitSkins'
 }
 
-// Textures and language entries of the extra powers (Void Trident texture, key and message names).
-// It runs after the workflow's generate_assets.py and merges its entries into the generated language file.
+// Texture and language file of the Hero Powers mod (assets/heropowers).
 tasks.register('generatePowerAssets', Exec) {
 	workingDir = projectDir
 	ignoreExitValue = true

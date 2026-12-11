@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "id": "heropowers",
+  "version": "1.0.0",
+  "name": "Hero Powers",
+  "description": "Three superhero powers: Block Carry (orbiting blocks you can throw), the Void Trident with a 10 second Black Hole, and Glitch Teleport. Install on both client and server.",
+  "authors": ["Hero Powers contributors"],
+  "contact": {},
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["com.spiderultimate.powers.PowersMod"],
+    "client": ["com.spiderultimate.powers.client.PowersClient"]
+  },
+  "depends": {
+    "fabricloader": ">=0.17.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

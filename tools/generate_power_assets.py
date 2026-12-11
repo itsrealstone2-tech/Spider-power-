@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Textures and language entries of the extra powers (Block Carry, Void Trident, Glitch Teleport).
+"""Texture and language file of the Hero Powers mod (assets/heropowers).
 
-Standard library only. Run after tools/generate_assets.py: the language entries are merged into the file that it wrote.
+Standard library only. It writes its own files and does not touch the Spider Ultimate assets.
 """
 import json
 import os
@@ -9,7 +9,7 @@ import struct
 import zlib
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources")
-NS = "spiderultimate"
+NS = "heropowers"
 A = os.path.join(ROOT, "assets", NS)
 
 
@@ -75,8 +75,9 @@ def void_trident():
 
 
 LANG = {
-    "item.spiderultimate.void_trident": "Void Trident",
-    "key.category.spiderultimate.powers": "Spider Ultimate - Powers",
+    "item.heropowers.void_trident": "Void Trident",
+    "itemGroup.heropowers": "Hero Powers",
+    "key.category.spiderultimate.powers": "Hero Powers",
     "key.spiderultimate.glitch_teleport": "Glitch Teleport",
     "key.spiderultimate.block_grab": "Block Carry: Grab Block",
     "key.spiderultimate.block_throw": "Block Carry: Throw Block",
@@ -96,22 +97,17 @@ LANG = {
 }
 
 
-def merge_lang():
+def write_lang():
     path = os.path.join(A, "lang", "en_us.json")
-    data = {}
-    if os.path.exists(path):
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-    data.update(LANG)
     os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+        json.dump(LANG, f, indent=2, ensure_ascii=False)
         f.write("\n")
 
 
 def main():
     write_png(os.path.join(A, "textures", "item", "void_trident.png"), 16, 16, void_trident())
-    merge_lang()
+    write_lang()
     print("power assets written")
 
 

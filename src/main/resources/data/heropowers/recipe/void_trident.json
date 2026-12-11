@@ -1,0 +1,6 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": ["minecraft:trident", "minecraft:ender_eye", "minecraft:ender_eye", "minecraft:ender_eye", "minecraft:ender_eye"],
+  "result": {"id": "heropowers:void_trident", "count": 1}
+}

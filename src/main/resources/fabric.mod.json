@@ -3,15 +3,15 @@
   "id": "spiderultimate",
   "version": "${version}",
   "name": "Spider Ultimate",
-  "description": "Physics-based web swinging, web shooter modes, wall and ceiling crawling, spider powers, web wings, spider sense and a procedural spider suit - an original Spider-Man-inspired superhero mod. Also includes the Powers: Block Carry, Void Trident with a Black Hole, and Glitch Teleport. Install on both client and server.",
+  "description": "Physics-based web swinging, web shooter modes, wall and ceiling crawling, spider powers, web wings, spider sense and a procedural spider suit - an original Spider-Man-inspired superhero mod. Install on both client and server.",
   "authors": ["Spider Ultimate contributors"],
   "contact": {},
   "license": "MIT",
   "icon": "assets/spiderultimate/icon.png",
   "environment": "*",
   "entrypoints": {
-    "main": ["com.spiderultimate.SpiderUltimate", "com.spiderultimate.powers.PowersMod"],
-    "client": ["com.spiderultimate.client.SpiderUltimateClient", "com.spiderultimate.powers.client.PowersClient"]
+    "main": ["com.spiderultimate.SpiderUltimate"],
+    "client": ["com.spiderultimate.client.SpiderUltimateClient"]
   },
   "mixins": [
     {"config": "spiderultimate.client.mixins.json", "environment": "client"}

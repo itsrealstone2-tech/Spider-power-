@@ -6,20 +6,21 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.resources.Identifier;
 
 /**
- * Keys of the Powers. All can be changed in the vanilla Controls menu (category "Spider Ultimate - Powers").
- * Glitch Teleport defaults to Y, because G is already the Spider Sense key of this mod.
+ * Keys of the Hero Powers. All can be changed in the vanilla Controls menu (category "Hero Powers").
+ * Glitch Teleport keeps its original key G. (If the Spider Ultimate mod is installed too, G is also its Spider Sense
+ * key: change one of the two in the Controls menu.)
  */
 public final class PowerKeys {
 	public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(
 		Identifier.fromNamespaceAndPath("spiderultimate", "powers"));
 
 	// GLFW key codes (kept as numbers on purpose, they never change)
-	private static final int KEY_Y = 89;
+	private static final int KEY_G = 71;
 	private static final int KEY_U = 85;
 	private static final int KEY_I = 73;
 	private static final int KEY_O = 79;
 
-	public static final KeyMapping GLITCH = key("glitch_teleport", KEY_Y);
+	public static final KeyMapping GLITCH = key("glitch_teleport", KEY_G);
 	public static final KeyMapping GRAB = key("block_grab", KEY_U);
 	public static final KeyMapping THROW = key("block_throw", KEY_I);
 	public static final KeyMapping DROP = key("block_drop", KEY_O);
