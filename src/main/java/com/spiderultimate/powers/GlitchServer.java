@@ -18,16 +18,16 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Server side of Glitch Teleport (ported unchanged in behaviour from the glitch-teleport project). The server decides
- * whether a glitch happens, where it lands and when the cooldown ends. The client only asks. The body is hidden with
- * the vanilla invisibility flag, so every nearby player sees it break up. It does not use the Enderman's own code.
+ * Server side of Glitch Teleport. The server decides whether a glitch happens (only with the Void Trident in the main
+ * hand), where it lands and when the cooldown ends. The client only asks. The body is hidden with the vanilla
+ * invisibility flag and blue-purple glitch fragments drift where it was, so every nearby player sees it break up. The
+ * effect is made of world particles around the body only: there is no screen overlay and nothing on the first-person
+ * camera or hands of the teleporting player.
  */
 public final class GlitchServer {
 	/** Timeline of one glitch, in server ticks (20 per second). */
 	private static final int TELEPORT_TICK = 4;
 	private static final int REFORM_TICK = 10;
-	/** How long the caster's screen distortion lasts, in ticks. */
-	private static final int DISTORT_TICKS = 14;
 	/** Expired cooldowns are dropped from the map this often, in ticks. */
 	private static final int CLEANUP_INTERVAL = 1200;
 
@@ -49,6 +49,9 @@ public final class GlitchServer {
 			return;
 		}
 		if (!player.isAlive() || player.isSpectator() || player.isPassenger() || isGlitching(player)) {
+			return;
+		}
+		if (TridentGate.deny(player)) {
 			return;
 		}
 		long readyAt = READY_AT.getOrDefault(player.getUUID(), 0L);
@@ -89,20 +92,20 @@ public final class GlitchServer {
 		}
 	}
 
-	/** A big purple and black burst, used when the body breaks apart and when it re-forms. */
+	/** A blue-purple burst, used when the body breaks apart and when it re-forms. */
 	private static void burst(ServerLevel level, Vec3 at) {
-		level.sendParticles(ParticleTypes.PORTAL, at.x, at.y, at.z, 40, 0.4, 0.8, 0.4, 0.8);
 		level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 24, 0.3, 0.7, 0.3, 0.2);
-		level.sendParticles(ParticleTypes.SQUID_INK, at.x, at.y, at.z, 18, 0.35, 0.8, 0.35, 0.1);
-		level.sendParticles(ParticleTypes.ENCHANT, at.x, at.y, at.z, 30, 0.5, 0.9, 0.5, 0.5);
+		level.sendParticles(ParticleTypes.ENCHANT, at.x, at.y, at.z, 24, 0.5, 0.9, 0.5, 0.5);
+		PowerFx.palette(level, at.x, at.y, at.z, 30, 0.45);
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 14, 0.4, 0.8, 0.4, 0.4);
 	}
 
 	/** Small glitch fragments that keep drifting around the body while it is hidden. */
 	private static void fragments(ServerLevel level, Vec3 at, int age) {
-		level.sendParticles(ParticleTypes.PORTAL, at.x, at.y, at.z, 6, 0.3, 0.8, 0.3, 0.5);
-		level.sendParticles(ParticleTypes.ENCHANT, at.x, at.y, at.z, 3, 0.3, 0.8, 0.3, 0.4);
+		PowerFx.palette(level, at.x, at.y, at.z, 6, 0.35);
+		level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 4, 0.3, 0.8, 0.3, 0.3);
 		if (age % 2 == 0) {
-			level.sendParticles(ParticleTypes.SQUID_INK, at.x, at.y, at.z, 3, 0.25, 0.8, 0.25, 0.02);
+			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 2, 0.3, 0.8, 0.3, 0.2);
 		}
 	}
 
@@ -136,14 +139,17 @@ public final class GlitchServer {
 				player.setInvisible(wasInvisible);
 				return false;
 			}
+			if (age > 0 && age < TELEPORT_TICK && !TridentGate.holds(player)) {
+				// the Void Trident was put away before the jump: cancel, the body stays, no cooldown is charged
+				player.setInvisible(wasInvisible);
+				READY_AT.remove(player.getUUID());
+				return false;
+			}
 			if (age == 0) {
 				// the body breaks apart where it stands
 				burst(level, origin.add(0, 0.9, 0));
 				level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.6F);
 				player.setInvisible(true);
-				if (ServerPlayNetworking.canSend(player, PowerPackets.GlitchDistort.TYPE)) {
-					ServerPlayNetworking.send(player, new PowerPackets.GlitchDistort(DISTORT_TICKS));
-				}
 			} else if (age < TELEPORT_TICK) {
 				fragments(level, player.position().add(0, 0.9, 0), age);
 			} else if (age == TELEPORT_TICK) {

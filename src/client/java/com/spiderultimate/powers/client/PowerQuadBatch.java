@@ -29,6 +29,9 @@ import java.util.OptionalInt;
  * Collects coloured, translucent quads during the world render event and draws them with one draw call.
  * The drawing code follows the Fabric documentation example for custom render pipelines (1.21.11).
  * This is the Hero Powers own copy, so the mod does not need any class of another mod.
+ * <p>
+ * The effects are authored with warm base colours (red channel at 1.0). They are mapped here onto the Hero Powers
+ * palette: deep purple, electric blue and bright cyan, with whitish accents. Dark colours (the black hole) stay.
  */
 public final class PowerQuadBatch {
 	private static final RenderPipeline PIPELINE = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
@@ -45,11 +48,33 @@ public final class PowerQuadBatch {
 	private MappableRingBuffer vertexBuffer;
 	private int vertexCount;
 
+	private static float clamp01(float v) {
+		return Math.max(0.0F, Math.min(1.0F, v));
+	}
+
 	/** Adds one quad (four corners in order) as seen from both sides. */
 	public void quad(Matrix4fc m,
 					 float x1, float y1, float z1, float x2, float y2, float z2,
 					 float x3, float y3, float z3, float x4, float y4, float z4,
 					 float r, float g, float b, float a) {
+		if (r > 0.9F) {
+			float t = clamp01((g - 0.30F) / 0.60F);
+			float w = clamp01((b - 0.10F) / 0.45F);
+			float nr;
+			float ng;
+			if (t < 0.5F) {
+				float k = t / 0.5F;
+				nr = 0.55F - 0.35F * k;
+				ng = 0.15F + 0.25F * k;
+			} else {
+				float k = (t - 0.5F) / 0.5F;
+				nr = 0.20F + 0.15F * k;
+				ng = 0.40F + 0.50F * k;
+			}
+			r = nr + (1.0F - nr) * w;
+			g = ng + (1.0F - ng) * w;
+			b = 1.0F;
+		}
 		if (buffer == null) {
 			buffer = new BufferBuilder(ALLOCATOR, PIPELINE.getVertexFormatMode(), PIPELINE.getVertexFormat());
 		}
