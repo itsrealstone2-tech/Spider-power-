@@ -12,7 +12,10 @@ public class PowersMod implements ModInitializer {
 	public void onInitialize() {
 		PowersConfig.load();
 		PowerPackets.register();
+		DisplayEntities.init();
 		GlitchServer.init();
-		LOGGER.info("Powers loaded: Glitch Teleport range {} blocks", PowersConfig.get().glitch.rangeBlocks);
+		BlockCarry.init();
+		LOGGER.info("Powers loaded: Glitch Teleport range {} blocks, Block Carry up to {} blocks",
+			PowersConfig.get().glitch.rangeBlocks, PowersConfig.get().carry.maxBlocks);
 	}
 }

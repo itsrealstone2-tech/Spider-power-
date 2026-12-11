@@ -15,14 +15,14 @@ done < <(find "$HOME/.gradle" "${GITHUB_WORKSPACE:-.}/.gradle" -type f -name '*.
 
 CP=$(echo $JARS | tr ' ' ':')
 
-for j in $JARS; do unzip -Z1 "$j" 2>/dev/null; done \
-  | grep -E '^net/minecraft/(commands/Commands|commands/CommandSourceStack|server/network/ServerGamePacketListenerImpl|world/entity/Display|world/entity/Display\$BlockDisplay|world/entity/Display\$ItemDisplay|world/item/ItemCooldowns|core/particles/BlockParticleOption)\.class$' | sort -u \
-  | while IFS= read -r c; do
-      fq=$(echo "${c%.class}" | tr '/' '.')
-      echo "===== $fq" >> "$OUT/api-powers.txt"
-      javap -p -cp "$CP" "$fq" >> "$OUT/api-powers.txt" 2>&1
-      echo >> "$OUT/api-powers.txt"
-    done
+# Filtered member lists of the big classes (only the members the powers code might call).
+for fq in net.minecraft.world.level.Level net.minecraft.world.entity.player.Player net.minecraft.world.entity.Entity \
+  net.minecraft.server.MinecraftServer net.minecraft.server.level.ServerLevel net.minecraft.world.entity.LivingEntity \
+  net.minecraft.world.entity.TamableAnimal net.minecraft.world.entity.projectile.Projectile; do
+  echo "===== $fq (filtered)" >> "$OUT/api-powers.txt"
+  javap -p -cp "$CP" "$fq" 2>&1 | grep -E 'mayInteract|blockActionRestricted|createCommandSourceStack|getTags|getEntity\(|getEntities|hurtServer|setDeltaMovement|isOwnedBy|getServer|playSound|sendParticles|addFreshEntity|isPickable|getKnownMovement|setInvisible|hurtMarked|getCommands|setNoGravity|getUUID' >> "$OUT/api-powers.txt"
+  echo >> "$OUT/api-powers.txt"
+done
 
 wc -c "$OUT/api-powers.txt"
 exit 0
