@@ -78,8 +78,12 @@ public final class PowerPackets {
 		}
 	}
 
-	/** Server to nearby clients: a Void area (Black Hole) starts at the given ground point and lasts this many ticks. */
-	public record VoidZone(int id, double x, double y, double z, float radius, int ticks) implements CustomPacketPayload {
+	/**
+	 * Server to nearby clients: a Void area (Black Hole) is active at the given ground point. {@code age} ticks have
+	 * passed since it started and it collapses in {@code ticks} more ticks (a client that comes close later gets the
+	 * remaining time, so the animation continues where it is).
+	 */
+	public record VoidZone(int id, double x, double y, double z, float radius, int ticks, int age) implements CustomPacketPayload {
 		public static final Type<VoidZone> TYPE = typeOf("void_zone");
 		public static final StreamCodec<RegistryFriendlyByteBuf, VoidZone> CODEC = StreamCodec.of((buf, p) -> {
 			buf.writeVarInt(p.id());
@@ -88,8 +92,9 @@ public final class PowerPackets {
 			buf.writeDouble(p.z());
 			buf.writeFloat(p.radius());
 			buf.writeVarInt(p.ticks());
+			buf.writeVarInt(p.age());
 		}, buf -> new VoidZone(buf.readVarInt(), buf.readDouble(), buf.readDouble(), buf.readDouble(),
-			buf.readFloat(), buf.readVarInt()));
+			buf.readFloat(), buf.readVarInt(), buf.readVarInt()));
 
 		@Override
 		public Type<? extends CustomPacketPayload> type() {
