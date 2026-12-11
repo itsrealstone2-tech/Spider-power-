@@ -9,7 +9,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -234,7 +233,7 @@ public final class VoidTrident {
 	/** One of the two crossed item pictures (together they look solid from every side). */
 	private static Display spawnPlane(ServerLevel level, Vec3 at, Vec3 dir, boolean rolled) {
 		return DisplayEntities.spawn(level, "item_display", at,
-			"item:{id:\"spiderultimate:void_trident\",count:1},item_display:\"none\"",
+			"item:{id:\"heropowers:void_trident\",count:1},item_display:\"none\"",
 			orientation(dir, rolled), true, ORANGE, 1);
 	}
 

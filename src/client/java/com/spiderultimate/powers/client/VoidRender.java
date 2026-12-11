@@ -1,7 +1,6 @@
 package com.spiderultimate.powers.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.spiderultimate.client.render.QuadBatch;
 import com.spiderultimate.powers.PowerPackets;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
@@ -26,7 +25,7 @@ import java.util.Random;
  * where the area is, how long it lasts and what it does.
  */
 public final class VoidRender {
-	private static final QuadBatch BATCH = new QuadBatch();
+	private static final PowerQuadBatch BATCH = new PowerQuadBatch();
 	private static final double TAU = Math.PI * 2.0;
 	private static final int MAX_ZONES = 3;
 	private static final int OPEN_TICKS = 12;
