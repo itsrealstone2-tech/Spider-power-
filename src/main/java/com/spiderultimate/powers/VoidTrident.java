@@ -42,7 +42,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * The Void Trident and its Black Hole, all decided on the server.
+ * The Void Trident and its Void area, all decided on the server.
  * <p>
  * Throw (right click with the Void Trident in the main hand): the trident leaves the player's hand (the item is taken
  * from the hand, exactly one exists at any time) and flies to the point that was aimed at (a mob or a block), then
@@ -51,8 +51,8 @@ import java.util.UUID;
  * centre. From the moment it lands the Void area is active for exactly {@code durationTicks} server ticks (200 = 10
  * seconds). During that time every affected mob inside the radius (plus a small range outside it) is pulled to the
  * centre, cannot walk out, and is absorbed when it reaches the centre. The caster is never affected. Then the area
- * collapses with an outward burst, and the trident flies back to the caster (or drops as an item if the caster is
- * gone).
+ * collapses with an outward ring, and the trident flies back to the caster (or drops as an item if the caster is
+ * gone). The ground circle itself is drawn on the clients; the server only uses a few orange particles.
  */
 public final class VoidTrident {
 	/** Glow colour of the flying trident: orange. */
@@ -297,13 +297,11 @@ public final class VoidTrident {
 		return true;
 	}
 
-	/** A thin orange trail: a few flames, orange and gold dust. */
+	/** A thin orange trail: two orange/gold dust points per tick. */
 	private static void trail(ServerLevel level, Vec3 from, Vec3 to) {
-		for (int i = 0; i < 3; i++) {
-			Vec3 p = from.add(to.subtract(from).scale(i / 3.0));
-			PowerFx.dust(level, p.x, p.y, p.z, i == 1 ? PowerFx.GOLD : PowerFx.ORANGE, 1.2F, 1, 0.06);
-		}
-		level.sendParticles(ParticleTypes.FLAME, to.x, to.y, to.z, 1, 0.05, 0.05, 0.05, 0.0);
+		PowerFx.dust(level, to.x, to.y, to.z, PowerFx.ORANGE, 1.2F, 1, 0.05);
+		Vec3 mid = from.add(to.subtract(from).scale(0.5));
+		PowerFx.dust(level, mid.x, mid.y, mid.z, PowerFx.GOLD, 1.0F, 1, 0.05);
 	}
 
 	private static void flightStep(Session s, PowersConfig.VoidCfg cfg) {
@@ -342,13 +340,8 @@ public final class VoidTrident {
 		DisplayEntities.setTeleportDuration(s.level, s.plane, 3);
 		place(s, c.add(0.0, HOVER, 0.0));
 		ServerLevel level = s.level;
-		for (int i = 0; i < 24; i++) {
-			double a = Math.PI * 2.0 * i / 24.0;
-			level.sendParticles(ParticleTypes.FLAME, c.x + Math.cos(a) * 0.6, c.y + 0.2, c.z + Math.sin(a) * 0.6,
-				0, Math.cos(a), 0.05, Math.sin(a), 0.55);
-		}
-		PowerFx.palette(level, c.x, c.y + 0.4, c.z, 16, 0.6);
-		level.sendParticles(ParticleTypes.SQUID_INK, c.x, c.y + 1.0, c.z, 14, 0.6, 0.6, 0.6, 0.05);
+		// the ground circle is drawn on the clients; a few orange points and one sound are enough here
+		PowerFx.palette(level, c.x, c.y + 0.4, c.z, 6, 0.6);
 		level.playSound(null, c.x, c.y, c.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.6F, 0.4F);
 		level.playSound(null, c.x, c.y, c.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.2F, 0.6F);
 		notifyNearby(s, cfg);
@@ -396,10 +389,8 @@ public final class VoidTrident {
 		Vec3 c = s.center;
 		// the trident hovers above the centre and bobs gently
 		place(s, c.add(0.0, HOVER + Math.sin(s.age * 0.12) * 0.1, 0.0));
-		if (s.age % 4 == 0) {
-			level.sendParticles(ParticleTypes.FLAME, c.x, c.y + HOVER, c.z, 1, 0.15, 0.4, 0.15, 0.01);
-		}
 		if (s.age % 10 == 0) {
+			level.sendParticles(ParticleTypes.FLAME, c.x, c.y + HOVER, c.z, 1, 0.15, 0.4, 0.15, 0.01);
 			notifyNearby(s, cfg);
 		}
 		pullAndAbsorb(s, cfg);
@@ -467,29 +458,18 @@ public final class VoidTrident {
 	private static void absorb(Session s, LivingEntity e, PowersConfig.VoidCfg cfg) {
 		ServerLevel level = s.level;
 		Vec3 at = e.position().add(0.0, e.getBbHeight() * 0.5, 0.0);
-		level.sendParticles(ParticleTypes.PORTAL, at.x, at.y, at.z, 16, 0.3, 0.5, 0.3, 0.9);
-		level.sendParticles(ParticleTypes.SQUID_INK, at.x, at.y, at.z, 6, 0.3, 0.5, 0.3, 0.08);
-		PowerFx.palette(level, at.x, at.y, at.z, 8, 0.35);
+		level.sendParticles(ParticleTypes.PORTAL, at.x, at.y, at.z, 5, 0.3, 0.5, 0.3, 0.6);
+		PowerFx.palette(level, at.x, at.y, at.z, 3, 0.35);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.7F, 0.5F);
 		e.hurtServer(level, level.damageSources().playerAttack(s.owner), (float) cfg.absorbDamage);
 		s.captured.remove(e.getUUID());
 	}
 
-	/** The Void area collapses: an outward burst of particles, damage and a push to everything in range. */
+	/** The Void area collapses: damage and a push to everything in range (the visible ring is drawn on the clients). */
 	private static void collapse(Session s, PowersConfig.VoidCfg cfg) {
 		ServerLevel level = s.level;
 		Vec3 c = s.center;
-		for (int i = 0; i < 32; i++) {
-			double a = Math.PI * 2.0 * i / 32.0;
-			level.sendParticles(ParticleTypes.FLAME, c.x + Math.cos(a), c.y + 0.4, c.z + Math.sin(a),
-				0, Math.cos(a), 0.08, Math.sin(a), 0.9);
-			if (i % 2 == 0) {
-				level.sendParticles(ParticleTypes.SQUID_INK, c.x + Math.cos(a), c.y + 0.6, c.z + Math.sin(a),
-					0, Math.cos(a), 0.05, Math.sin(a), 0.6);
-			}
-		}
-		level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y + 3.2, c.z, 1, 0.0, 0.0, 0.0, 0.0);
-		PowerFx.palette(level, c.x, c.y + 3.0, c.z, 24, 1.2);
+		PowerFx.palette(level, c.x, c.y + 1.0, c.z, 8, 1.0);
 		level.playSound(null, c.x, c.y, c.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 2.0F, 0.3F);
 		level.playSound(null, c.x, c.y, c.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.5F, 0.5F);
 		double reach = cfg.radius + cfg.pullRangeExtra;

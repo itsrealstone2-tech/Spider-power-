@@ -42,9 +42,11 @@ import java.util.UUID;
 
 /**
  * Block Carry. With the Void Trident in the main hand the player grabs the block he looks at (key U) or summons a
- * Stone block out of thin air (key V). The blocks float in a circle around the player, equally spaced, with an orange
- * outline glow. Key I throws the front block at what he aims at, key O lets all go. When the Void Trident is no
- * longer held in the main hand, every orbiting block is released and flying blocks end.
+ * Stone block out of thin air (key V). The blocks float in a circle around the player, equally spaced. Each block is
+ * a vanilla block display that keeps its own texture and is surrounded by a thin orange outline (the vanilla glow
+ * outline with an orange colour, it follows the real block edges). Only a very few small orange particles are used.
+ * Key I throws the front block at what he aims at, key O lets all go. When the Void Trident is no longer held in the
+ * main hand, every orbiting block is released and flying blocks end.
  * <p>
  * Everything is decided on the server: which block is grabbed and removed, the orbit, the throw, the hit and the
  * damage. The clients only see vanilla block display entities and particles. A grabbed block exists once: it is
@@ -182,16 +184,17 @@ public final class BlockCarry {
 		}
 		Block block = state.getBlock();
 		Vec3 center = Vec3.atCenterOf(pos);
+		// the outline is always on: it is the orange energy outline of the carried block
 		Display display = DisplayEntities.spawnBlock(level, center, BuiltInRegistries.BLOCK.getKey(block).toString(),
-			cfg.blockScale, cfg.blueOutline, GLOW);
+			cfg.blockScale, true, GLOW);
 		if (display == null) {
 			return;
 		}
 		// the block leaves the world in the same tick in which it becomes an orbiting block
 		level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
 		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), center.x, center.y, center.z,
-			18, 0.3, 0.3, 0.3, 0.1);
-		PowerFx.palette(level, center.x, center.y, center.z, 8, 0.35);
+			4, 0.3, 0.3, 0.3, 0.05);
+		PowerFx.dust(level, center.x, center.y, center.z, PowerFx.ORANGE, 0.9F, 2, 0.3);
 		level.playSound(null, center.x, center.y, center.z, state.getSoundType().getBreakSound(), SoundSource.BLOCKS, 0.8F, 0.9F);
 		if (st == null) {
 			st = new State(player, level);
@@ -217,11 +220,11 @@ public final class BlockCarry {
 			return;
 		}
 		Vec3 start = player.position().add(0.0, cfg.orbitHeight, 0.0).add(player.getLookAngle().scale(0.8));
-		Display display = DisplayEntities.spawnBlock(level, start, "minecraft:stone", cfg.blockScale, cfg.blueOutline, GLOW);
+		Display display = DisplayEntities.spawnBlock(level, start, "minecraft:stone", cfg.blockScale, true, GLOW);
 		if (display == null) {
 			return;
 		}
-		PowerFx.palette(level, start.x, start.y, start.z, 10, 0.4);
+		PowerFx.dust(level, start.x, start.y, start.z, PowerFx.ORANGE, 0.9F, 2, 0.3);
 		level.playSound(null, start.x, start.y, start.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.6F, 1.9F);
 		if (st == null) {
 			st = new State(player, level);
@@ -402,24 +405,22 @@ public final class BlockCarry {
 		return true;
 	}
 
-	/** A clean orange trail along the last step of a thrown block: a few flames and orange dust. */
+	/** A thin orange trail along the last step of a thrown block: two orange/gold dust points per tick. */
 	private static void trail(ServerLevel level, Vec3 from, Vec3 to) {
-		for (int i = 0; i < 3; i++) {
-			Vec3 p = from.add(to.subtract(from).scale(i / 3.0));
-			PowerFx.dust(level, p.x, p.y, p.z, i == 1 ? PowerFx.GOLD : PowerFx.ORANGE, 1.1F, 1, 0.04);
-		}
-		level.sendParticles(ParticleTypes.FLAME, to.x, to.y, to.z, 1, 0.04, 0.04, 0.04, 0.0);
+		PowerFx.dust(level, to.x, to.y, to.z, PowerFx.ORANGE, 1.1F, 1, 0.03);
+		Vec3 mid = from.add(to.subtract(from).scale(0.5));
+		PowerFx.dust(level, mid.x, mid.y, mid.z, PowerFx.GOLD, 0.9F, 1, 0.03);
 	}
 
-	/** Orange burst where a thrown block ends. The block breaks, it does not drop. */
+	/** A short orange burst where a thrown block ends. The block breaks, it does not drop. */
 	private static void impact(Flight f, LivingEntity victim, Vec3 at) {
 		ServerLevel level = f.level;
 		PowersConfig.Carry cfg = PowersConfig.get().carry;
-		level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 16, 0.3, 0.3, 0.3, 0.12);
-		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 14, 0.4, 0.4, 0.4, 0.4);
-		PowerFx.palette(level, at.x, at.y, at.z, 14, 0.4);
+		level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 5, 0.25, 0.25, 0.25, 0.08);
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 5, 0.3, 0.3, 0.3, 0.3);
+		PowerFx.dust(level, at.x, at.y, at.z, PowerFx.ORANGE, 1.1F, 3, 0.3);
 		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, f.orb.block.defaultBlockState()),
-			at.x, at.y, at.z, 20, 0.3, 0.3, 0.3, 0.2);
+			at.x, at.y, at.z, 8, 0.3, 0.3, 0.3, 0.15);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 1.3F);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.7F);
 		if (victim != null) {
@@ -581,8 +582,9 @@ public final class BlockCarry {
 			orb.pos = orb.age < 6 ? orb.pos.add(slot.subtract(orb.pos).scale(0.45)) : slot;
 			orb.age++;
 			orb.display.setPos(orb.pos.x, orb.pos.y, orb.pos.z);
-			if ((tick + i) % 8 == 0) {
-				PowerFx.palette(level, orb.pos.x, orb.pos.y, orb.pos.z, 2, 0.25);
+			// only one tiny orange spark per block every 1.5 seconds
+			if ((tick + i * 7) % 30 == 0) {
+				PowerFx.dust(level, orb.pos.x, orb.pos.y, orb.pos.z, PowerFx.ORANGE, 0.8F, 1, 0.3);
 			}
 		}
 	}
