@@ -7,7 +7,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
 
 /**
- * Payloads of the three powers. Client to server packets are only requests, the server decides everything.
+ * Payloads of the powers. Client to server packets are only requests, the server decides everything.
  * Server to client packets only start visual effects.
  */
 public final class PowerPackets {
@@ -42,6 +42,18 @@ public final class PowerPackets {
 		}
 	}
 
+	/** Block Carry: summon one Stone block into the orbit. */
+	public record CarrySummon() implements CustomPacketPayload {
+		public static final Type<CarrySummon> TYPE = typeOf("carry_summon");
+		public static final StreamCodec<RegistryFriendlyByteBuf, CarrySummon> CODEC =
+			StreamCodec.of((buf, payload) -> { }, buf -> new CarrySummon());
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Block Carry: throw one orbiting block at what I am aiming at. */
 	public record CarryThrow() implements CustomPacketPayload {
 		public static final Type<CarryThrow> TYPE = typeOf("carry_throw");
@@ -66,7 +78,19 @@ public final class PowerPackets {
 		}
 	}
 
-	/** Server to the glitching player's client: start the screen distortion for this many ticks. */
+	/** Rope Capture: launch the rope at what I am aiming at. */
+	public record RopeRequest() implements CustomPacketPayload {
+		public static final Type<RopeRequest> TYPE = typeOf("rope_request");
+		public static final StreamCodec<RegistryFriendlyByteBuf, RopeRequest> CODEC =
+			StreamCodec.of((buf, payload) -> { }, buf -> new RopeRequest());
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Server to the glitching player's client. No longer sent (the glitch has no screen effect); kept so old clients stay compatible. */
 	public record GlitchDistort(int ticks) implements CustomPacketPayload {
 		public static final Type<GlitchDistort> TYPE = typeOf("glitch_distort");
 		public static final StreamCodec<RegistryFriendlyByteBuf, GlitchDistort> CODEC =
@@ -114,14 +138,53 @@ public final class PowerPackets {
 		}
 	}
 
+	/**
+	 * Server to nearby clients: a rope runs from the owner's trident to the target. The rope tip needs {@code extendTicks}
+	 * to arrive, then the target stays bound for {@code holdTicks}. {@code age} ticks have already passed (for clients
+	 * that come close later). Entity ids are the numeric ids of the entities.
+	 */
+	public record RopeStart(int id, int ownerEntityId, int targetEntityId, int extendTicks, int holdTicks, int age) implements CustomPacketPayload {
+		public static final Type<RopeStart> TYPE = typeOf("rope_start");
+		public static final StreamCodec<RegistryFriendlyByteBuf, RopeStart> CODEC = StreamCodec.of((buf, p) -> {
+			buf.writeVarInt(p.id());
+			buf.writeVarInt(p.ownerEntityId());
+			buf.writeVarInt(p.targetEntityId());
+			buf.writeVarInt(p.extendTicks());
+			buf.writeVarInt(p.holdTicks());
+			buf.writeVarInt(p.age());
+		}, buf -> new RopeStart(buf.readVarInt(), buf.readVarInt(), buf.readVarInt(),
+			buf.readVarInt(), buf.readVarInt(), buf.readVarInt()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
+	/** Server to nearby clients: the rope with this id ended. */
+	public record RopeStop(int id) implements CustomPacketPayload {
+		public static final Type<RopeStop> TYPE = typeOf("rope_stop");
+		public static final StreamCodec<RegistryFriendlyByteBuf, RopeStop> CODEC =
+			StreamCodec.of((buf, p) -> buf.writeVarInt(p.id()), buf -> new RopeStop(buf.readVarInt()));
+
+		@Override
+		public Type<? extends CustomPacketPayload> type() {
+			return TYPE;
+		}
+	}
+
 	/** Registers every payload type for both directions (must run on client and server). */
 	public static void register() {
 		PayloadTypeRegistry.playC2S().register(GlitchRequest.TYPE, GlitchRequest.CODEC);
 		PayloadTypeRegistry.playC2S().register(CarryGrab.TYPE, CarryGrab.CODEC);
+		PayloadTypeRegistry.playC2S().register(CarrySummon.TYPE, CarrySummon.CODEC);
 		PayloadTypeRegistry.playC2S().register(CarryThrow.TYPE, CarryThrow.CODEC);
 		PayloadTypeRegistry.playC2S().register(CarryDrop.TYPE, CarryDrop.CODEC);
+		PayloadTypeRegistry.playC2S().register(RopeRequest.TYPE, RopeRequest.CODEC);
 		PayloadTypeRegistry.playS2C().register(GlitchDistort.TYPE, GlitchDistort.CODEC);
 		PayloadTypeRegistry.playS2C().register(VoidZone.TYPE, VoidZone.CODEC);
 		PayloadTypeRegistry.playS2C().register(VoidZoneStop.TYPE, VoidZoneStop.CODEC);
+		PayloadTypeRegistry.playS2C().register(RopeStart.TYPE, RopeStart.CODEC);
+		PayloadTypeRegistry.playS2C().register(RopeStop.TYPE, RopeStop.CODEC);
 	}
 }
