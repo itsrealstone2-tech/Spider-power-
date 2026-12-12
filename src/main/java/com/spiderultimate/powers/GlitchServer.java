@@ -18,11 +18,12 @@ import java.util.Map;
 import java.util.UUID;
 
 /**
- * Server side of Glitch Teleport. The server decides whether a glitch happens (only with the Void Trident in the main
- * hand), where it lands and when the cooldown ends. The client only asks. The body is hidden with the vanilla
- * invisibility flag and blue-purple glitch fragments drift where it was, so every nearby player sees it break up. The
- * effect is made of world particles around the body only: there is no screen overlay and nothing on the first-person
- * camera or hands of the teleporting player.
+ * Server side of Glitch Teleport. The gameplay (targeting, range, cooldown, where the player lands, when) is the
+ * same as before; it only works with the Void Trident in the main hand. The server decides whether a glitch happens
+ * and where it lands; the client only asks. The body is hidden with the vanilla invisibility flag and orange
+ * dimensional fragments drift where it was, so every nearby player sees it break up. One clean orange ring expands on
+ * the ground, first where the player was and then where he arrives. The effect is made of world particles around
+ * the body only: there is no screen overlay and nothing on the first-person camera or hands.
  */
 public final class GlitchServer {
 	/** Timeline of one glitch, in server ticks (20 per second). */
@@ -92,20 +93,29 @@ public final class GlitchServer {
 		}
 	}
 
-	/** A blue-purple burst, used when the body breaks apart and when it re-forms. */
+	/** A short orange burst, used when the body breaks apart and when it re-forms (a few purple accents). */
 	private static void burst(ServerLevel level, Vec3 at) {
-		level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 24, 0.3, 0.7, 0.3, 0.2);
-		level.sendParticles(ParticleTypes.ENCHANT, at.x, at.y, at.z, 24, 0.5, 0.9, 0.5, 0.5);
-		PowerFx.palette(level, at.x, at.y, at.z, 30, 0.45);
-		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 14, 0.4, 0.8, 0.4, 0.4);
+		PowerFx.palette(level, at.x, at.y, at.z, 16, 0.45);
+		level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 8, 0.3, 0.7, 0.3, 0.2);
+		level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 6, 0.3, 0.7, 0.3, 0.05);
 	}
 
-	/** Small glitch fragments that keep drifting around the body while it is hidden. */
+	/** Small glitch fragments that drift around the body while it is hidden. Only a few, so nothing is cluttered. */
 	private static void fragments(ServerLevel level, Vec3 at, int age) {
-		PowerFx.palette(level, at.x, at.y, at.z, 6, 0.35);
-		level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 4, 0.3, 0.8, 0.3, 0.3);
 		if (age % 2 == 0) {
-			level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 2, 0.3, 0.8, 0.3, 0.2);
+			PowerFx.palette(level, at.x, at.y, at.z, 4, 0.35);
+		}
+		if (age % 3 == 0) {
+			level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 3, 0.3, 0.8, 0.3, 0.2);
+		}
+	}
+
+	/** The one ring: a smooth expanding orange circle on the ground, k goes from 0 to 1. */
+	private static void ring(ServerLevel level, Vec3 feet, double k) {
+		double e = 1.0 - (1.0 - Math.min(1.0, Math.max(0.0, k))) * (1.0 - Math.min(1.0, Math.max(0.0, k)));
+		PowerFx.ring(level, feet.x, feet.y + 0.08, feet.z, 0.6 + 2.6 * e, 28, PowerFx.ORANGE, 1.1F);
+		if (k < 0.6) {
+			PowerFx.ring(level, feet.x, feet.y + 0.08, feet.z, 0.4 + 1.6 * e, 8, PowerFx.PURPLE, 0.8F);
 		}
 	}
 
@@ -148,10 +158,12 @@ public final class GlitchServer {
 			if (age == 0) {
 				// the body breaks apart where it stands
 				burst(level, origin.add(0, 0.9, 0));
+				ring(level, origin, 0.0);
 				level.playSound(null, origin.x, origin.y, origin.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.0F, 0.6F);
 				player.setInvisible(true);
 			} else if (age < TELEPORT_TICK) {
 				fragments(level, player.position().add(0, 0.9, 0), age);
+				ring(level, origin, age / (double) REFORM_TICK);
 			} else if (age == TELEPORT_TICK) {
 				if (!TeleportTargeting.isStandable(level, player, dest.x, dest.y, dest.z)) {
 					// the landing spot got blocked during the glitch: the body stays where it was, no cooldown is charged
@@ -163,8 +175,10 @@ public final class GlitchServer {
 				player.connection.teleport(dest.x, dest.y, dest.z, yaw, pitch);
 				player.resetFallDistance();
 				fragments(level, dest.add(0, 0.9, 0), age);
+				ring(level, dest, 0.0);
 			} else if (age < REFORM_TICK) {
 				fragments(level, player.position().add(0, 0.9, 0), age);
+				ring(level, dest, (age - TELEPORT_TICK) / (double) (REFORM_TICK - TELEPORT_TICK));
 			} else {
 				// the body re-forms at the destination
 				player.setInvisible(wasInvisible);

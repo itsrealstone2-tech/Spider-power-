@@ -41,18 +41,20 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Block Carry. With the Void Trident in the main hand the player grabs the block he looks at (key U). Grabbed blocks
- * float in a circle around the player, equally spaced, with a blue-violet outline glow (key I throws the front block at
- * what he aims at, key O lets all go). When the Void Trident is no longer held in the main hand, every orbiting block
- * is released (it turns back into an item) and flying blocks end.
+ * Block Carry. With the Void Trident in the main hand the player grabs the block he looks at (key U) or summons a
+ * Stone block out of thin air (key V). The blocks float in a circle around the player, equally spaced, with an orange
+ * outline glow. Key I throws the front block at what he aims at, key O lets all go. When the Void Trident is no
+ * longer held in the main hand, every orbiting block is released and flying blocks end.
+ * <p>
  * Everything is decided on the server: which block is grabbed and removed, the orbit, the throw, the hit and the
  * damage. The clients only see vanilla block display entities and particles. A grabbed block exists once: it is
- * removed from the world when it becomes an orbiting block, and it comes back as an item when it is dropped or when
- * the player dies or leaves. A thrown block breaks on impact (no item), so nothing can be duplicated.
+ * removed from the world when it becomes an orbiting block and comes back as an item when it is released. A summoned
+ * Stone block is only a temporary display: it never becomes an item, so no free items can be made. A thrown block
+ * breaks on impact (no item), so nothing can be duplicated.
  */
 public final class BlockCarry {
-	/** Outline glow colour of the carried blocks: blue-violet. */
-	private static final int GLOW = 0x6F5BFF;
+	/** Outline glow colour of the carried blocks: orange. */
+	private static final int GLOW = 0xFF8A1E;
 
 	private static final Map<UUID, State> STATES = new HashMap<>();
 	private static final List<Flight> FLIGHTS = new ArrayList<>();
@@ -61,19 +63,21 @@ public final class BlockCarry {
 	private BlockCarry() {
 	}
 
-	/** One orbiting block. */
+	/** One orbiting block. A summoned block has no item behind it. */
 	private static final class Orb {
 		final Block block;
 		final Display display;
+		final boolean summoned;
 		double phase;
 		Vec3 pos;
 		int age;
 
-		Orb(Block block, Display display, Vec3 pos, double phase) {
+		Orb(Block block, Display display, Vec3 pos, double phase, boolean summoned) {
 			this.block = block;
 			this.display = display;
 			this.pos = pos;
 			this.phase = phase;
+			this.summoned = summoned;
 		}
 	}
 
@@ -115,6 +119,7 @@ public final class BlockCarry {
 
 	public static void init() {
 		ServerPlayNetworking.registerGlobalReceiver(PowerPackets.CarryGrab.TYPE, (payload, ctx) -> grab(ctx.player()));
+		ServerPlayNetworking.registerGlobalReceiver(PowerPackets.CarrySummon.TYPE, (payload, ctx) -> summon(ctx.player()));
 		ServerPlayNetworking.registerGlobalReceiver(PowerPackets.CarryThrow.TYPE, (payload, ctx) -> throwBlock(ctx.player()));
 		ServerPlayNetworking.registerGlobalReceiver(PowerPackets.CarryDrop.TYPE, (payload, ctx) -> drop(ctx.player()));
 		ServerTickEvents.END_SERVER_TICK.register(BlockCarry::tickAll);
@@ -131,7 +136,18 @@ public final class BlockCarry {
 		return player.isAlive() && !player.isSpectator() && player.level() instanceof ServerLevel;
 	}
 
-	// ---------------------------------------------------------------------------------------------- grab
+	/** The state of the player, or null. A state from another dimension is released first. */
+	private static State stateIn(ServerPlayer player, ServerLevel level) {
+		State st = STATES.get(player.getUUID());
+		if (st != null && st.level != level) {
+			releaseState(st);
+			STATES.remove(player.getUUID());
+			return null;
+		}
+		return st;
+	}
+
+	// ---------------------------------------------------------------------------------------------- grab / summon
 
 	private static void grab(ServerPlayer player) {
 		if (!usable(player) || TridentGate.deny(player)) {
@@ -139,12 +155,7 @@ public final class BlockCarry {
 		}
 		ServerLevel level = (ServerLevel) player.level();
 		PowersConfig.Carry cfg = PowersConfig.get().carry;
-		State st = STATES.get(player.getUUID());
-		if (st != null && st.level != level) {
-			releaseState(st);
-			STATES.remove(player.getUUID());
-			st = null;
-		}
+		State st = stateIn(player, level);
 		if (st != null && tick < st.grabReady) {
 			return;
 		}
@@ -180,16 +191,51 @@ public final class BlockCarry {
 		level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
 		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), center.x, center.y, center.z,
 			18, 0.3, 0.3, 0.3, 0.1);
-		PowerFx.palette(level, center.x, center.y, center.z, 9, 0.35);
+		PowerFx.palette(level, center.x, center.y, center.z, 8, 0.35);
 		level.playSound(null, center.x, center.y, center.z, state.getSoundType().getBreakSound(), SoundSource.BLOCKS, 0.8F, 0.9F);
 		if (st == null) {
 			st = new State(player, level);
 			STATES.put(player.getUUID(), st);
 		}
+		addOrb(st, new Orb(block, display, center, 0.0, false), cfg);
+	}
+
+	/** Instant Stone Block Summon: one Stone block appears at the player and joins the orbit at once. */
+	private static void summon(ServerPlayer player) {
+		if (!usable(player) || TridentGate.deny(player)) {
+			return;
+		}
+		ServerLevel level = (ServerLevel) player.level();
+		PowersConfig.Carry cfg = PowersConfig.get().carry;
+		State st = stateIn(player, level);
+		if (st != null && tick < st.grabReady) {
+			return;
+		}
+		int have = st == null ? 0 : st.orbs.size();
+		if (have >= cfg.maxBlocks) {
+			player.displayClientMessage(Component.translatable("spiderultimate.powers.carry.full"), true);
+			return;
+		}
+		Vec3 start = player.position().add(0.0, cfg.orbitHeight, 0.0).add(player.getLookAngle().scale(0.8));
+		Display display = DisplayEntities.spawnBlock(level, start, "minecraft:stone", cfg.blockScale, cfg.blueOutline, GLOW);
+		if (display == null) {
+			return;
+		}
+		PowerFx.palette(level, start.x, start.y, start.z, 10, 0.4);
+		level.playSound(null, start.x, start.y, start.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 0.6F, 1.9F);
+		if (st == null) {
+			st = new State(player, level);
+			STATES.put(player.getUUID(), st);
+		}
+		addOrb(st, new Orb(Blocks.STONE, display, start, 0.0, true), cfg);
+	}
+
+	private static void addOrb(State st, Orb orb, PowersConfig.Carry cfg) {
 		int n = st.orbs.size() + 1;
-		st.orbs.add(new Orb(block, display, center, 2.0 * Math.PI * (n - 1) / n));
-		st.grabReady = tick + cfg.grabCooldownTicks;
-		player.displayClientMessage(Component.translatable("spiderultimate.powers.carry.count", n, cfg.maxBlocks), true);
+		orb.phase = 2.0 * Math.PI * (n - 1) / n;
+		st.orbs.add(orb);
+		st.grabReady = tick + (orb.summoned ? cfg.summonCooldownTicks : cfg.grabCooldownTicks);
+		st.player.displayClientMessage(Component.translatable("spiderultimate.powers.carry.count", n, cfg.maxBlocks), true);
 	}
 
 	private static boolean grabbable(ServerLevel level, BlockPos pos, BlockState state, PowersConfig.Carry cfg) {
@@ -275,6 +321,11 @@ public final class BlockCarry {
 		FLIGHTS.add(new Flight(player, level, chosen, dir, target == null ? null : target.getUUID()));
 		level.playSound(null, chosen.pos.x, chosen.pos.y, chosen.pos.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 1.5F);
 		player.displayClientMessage(Component.translatable("spiderultimate.powers.carry.count", st.orbs.size(), cfg.maxBlocks), true);
+		// the block starts to move in this very tick, there is no wind-up
+		Flight f = FLIGHTS.get(FLIGHTS.size() - 1);
+		if (!flightStep(f, cfg)) {
+			FLIGHTS.remove(f);
+		}
 	}
 
 	private static void tickFlights() {
@@ -300,7 +351,7 @@ public final class BlockCarry {
 		if (f.target != null && level.getEntity(f.target) instanceof LivingEntity t && t.isAlive()) {
 			Vec3 desired = t.getBoundingBox().getCenter().subtract(f.pos);
 			if (desired.lengthSqr() > 0.01) {
-				Vec3 mix = f.dir.scale(0.75).add(desired.normalize().scale(0.25));
+				Vec3 mix = f.dir.scale(0.7).add(desired.normalize().scale(0.3));
 				if (mix.lengthSqr() > 1.0E-6) {
 					f.dir = mix.normalize();
 				}
@@ -343,8 +394,7 @@ public final class BlockCarry {
 		f.traveled += cfg.throwSpeed;
 		f.orb.pos = to;
 		f.orb.display.setPos(to.x, to.y, to.z);
-		level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, to.x, to.y, to.z, 1, 0.05, 0.05, 0.05, 0.0);
-		PowerFx.palette(level, to.x, to.y, to.z, 3, 0.1);
+		trail(level, from, to);
 		if (f.traveled > cfg.throwRange) {
 			impact(f, null, to);
 			return false;
@@ -352,16 +402,24 @@ public final class BlockCarry {
 		return true;
 	}
 
-	/** Blue-purple burst where a thrown block ends. The block breaks, it does not drop. */
+	/** A clean orange trail along the last step of a thrown block: a few flames and orange dust. */
+	private static void trail(ServerLevel level, Vec3 from, Vec3 to) {
+		for (int i = 0; i < 3; i++) {
+			Vec3 p = from.add(to.subtract(from).scale(i / 3.0));
+			PowerFx.dust(level, p.x, p.y, p.z, i == 1 ? PowerFx.GOLD : PowerFx.ORANGE, 1.1F, 1, 0.04);
+		}
+		level.sendParticles(ParticleTypes.FLAME, to.x, to.y, to.z, 1, 0.04, 0.04, 0.04, 0.0);
+	}
+
+	/** Orange burst where a thrown block ends. The block breaks, it does not drop. */
 	private static void impact(Flight f, LivingEntity victim, Vec3 at) {
 		ServerLevel level = f.level;
 		PowersConfig.Carry cfg = PowersConfig.get().carry;
-		level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y, at.z, 24, 0.35, 0.35, 0.35, 0.15);
-		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 24, 0.4, 0.4, 0.4, 0.5);
-		PowerFx.palette(level, at.x, at.y, at.z, 24, 0.4);
-		level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 10, 0.3, 0.3, 0.3, 0.25);
+		level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 16, 0.3, 0.3, 0.3, 0.12);
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 14, 0.4, 0.4, 0.4, 0.4);
+		PowerFx.palette(level, at.x, at.y, at.z, 14, 0.4);
 		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, f.orb.block.defaultBlockState()),
-			at.x, at.y, at.z, 24, 0.3, 0.3, 0.3, 0.2);
+			at.x, at.y, at.z, 20, 0.3, 0.3, 0.3, 0.2);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 1.3F);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 0.8F, 0.7F);
 		if (victim != null) {
@@ -376,11 +434,12 @@ public final class BlockCarry {
 		f.orb.display.discard();
 	}
 
+	/** A flight that has to end early: the display goes away, a real block comes back as an item, a summoned one vanishes. */
 	private static void endFlightWithDrop(Flight f) {
 		if (!f.orb.display.isRemoved()) {
 			f.orb.display.discard();
 		}
-		if (PowersConfig.get().carry.dropOnRelease) {
+		if (PowersConfig.get().carry.dropOnRelease && !f.orb.summoned) {
 			dropBlock(f.level, f.pos, f.orb.block);
 		}
 	}
@@ -419,14 +478,14 @@ public final class BlockCarry {
 		FLIGHTS.clear();
 	}
 
-	/** Removes the orbiting blocks. They turn back into items, so nothing is lost and nothing is duplicated. */
+	/** Removes the orbiting blocks. Grabbed blocks turn back into items, summoned Stone just disappears. */
 	private static void releaseState(State st) {
 		boolean items = PowersConfig.get().carry.dropOnRelease;
 		for (Orb orb : st.orbs) {
 			if (!orb.display.isRemoved()) {
 				orb.display.discard();
 			}
-			if (items) {
+			if (items && !orb.summoned) {
 				dropBlock(st.level, orb.pos, orb.block);
 			}
 		}
@@ -496,13 +555,13 @@ public final class BlockCarry {
 		st.lastPos = pp;
 		Vec3 center = pp.add(0.0, cfg.orbitHeight, 0.0).add(delta.scale(1.5));
 
-		// blocks whose display disappeared (for example killed with a command) come back as items
+		// blocks whose display disappeared (for example killed with a command) come back as items (grabbed ones only)
 		Iterator<Orb> gone = st.orbs.iterator();
 		while (gone.hasNext()) {
 			Orb orb = gone.next();
 			if (orb.display.isRemoved()) {
 				gone.remove();
-				if (cfg.dropOnRelease) {
+				if (cfg.dropOnRelease && !orb.summoned) {
 					dropBlock(level, orb.pos, orb.block);
 				}
 			}
@@ -518,14 +577,12 @@ public final class BlockCarry {
 			Vec3 slot = center.add(Math.cos(a) * cfg.orbitRadius,
 				Math.sin(tick * 0.07 + i * 1.7) * 0.06,
 				Math.sin(a) * cfg.orbitRadius);
-			orb.pos = orb.age < 10 ? orb.pos.add(slot.subtract(orb.pos).scale(0.3)) : slot;
+			// a new block glides out of the player into its slot within a few ticks
+			orb.pos = orb.age < 6 ? orb.pos.add(slot.subtract(orb.pos).scale(0.45)) : slot;
 			orb.age++;
 			orb.display.setPos(orb.pos.x, orb.pos.y, orb.pos.z);
-			if ((tick + i) % 6 == 0) {
-				PowerFx.palette(level, orb.pos.x, orb.pos.y, orb.pos.z, 3, 0.25);
-			}
-			if ((tick + i * 3) % 14 == 0) {
-				level.sendParticles(ParticleTypes.ELECTRIC_SPARK, orb.pos.x, orb.pos.y, orb.pos.z, 2, 0.2, 0.2, 0.2, 0.0);
+			if ((tick + i) % 8 == 0) {
+				PowerFx.palette(level, orb.pos.x, orb.pos.y, orb.pos.z, 2, 0.25);
 			}
 		}
 	}
