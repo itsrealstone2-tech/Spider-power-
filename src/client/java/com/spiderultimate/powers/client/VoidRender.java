@@ -19,23 +19,30 @@ import java.util.Map;
 import java.util.Random;
 
 /**
- * Draws the Void area of the Void Trident: the dark disc and the glowing orange boundary that follow the ground,
- * the Black Hole above the centre (black core, glowing rings, swirling vortex) and the burst when it collapses.
- * It also spawns the particles that are drawn into the centre. Everything here is only visual: the server decides
- * where the area is, how long it lasts and what it does.
+ * Draws the ground energy circle of the Void Trident: a clean orange-gold double ring with a purple ring, cyan
+ * accents, rotating rune marks, a slowly turning hexagram, pulses that run outwards, a glass-like energy cylinder and
+ * a thin light pillar with a floating diamond. It follows the terrain, leaves the ground visible (no dark disc, no
+ * black shapes) and ends with one outward ring. Everything here is only visual: the server decides where the area is,
+ * how long it lasts and what it does.
  */
 public final class VoidRender {
 	private static final PowerQuadBatch BATCH = new PowerQuadBatch();
 	private static final double TAU = Math.PI * 2.0;
 	private static final int MAX_ZONES = 3;
 	private static final int OPEN_TICKS = 12;
-	private static final int IMPLODE_TICKS = 8;
+	private static final int CLOSE_TICKS = 8;
 	private static final int BURST_TICKS = 16;
 	private static final int GRID_REFRESH = 20;
-	/** Height of the Black Hole above the ground at the centre. */
-	private static final double CORE_HEIGHT = 3.2;
+	private static final double PILLAR_HEIGHT = 16.0;
 	private static final Random RNG = new Random();
 	private static final Map<Integer, Zone> ZONES = new LinkedHashMap<>();
+
+	// palette (identity colours, nothing is remapped)
+	private static final float[] ORANGE = {1.0F, 0.50F, 0.08F};
+	private static final float[] GOLD = {1.0F, 0.76F, 0.20F};
+	private static final float[] PURPLE = {0.62F, 0.24F, 1.0F};
+	private static final float[] CYAN = {0.35F, 0.90F, 1.0F};
+	private static final float[] WARM_WHITE = {1.0F, 0.93F, 0.70F};
 
 	private static final class Zone {
 		final int id;
@@ -111,8 +118,14 @@ public final class VoidRender {
 				refreshGrid(mc, z);
 				z.refreshIn = GRID_REFRESH;
 			}
-			if (z.age < z.duration && z.center.distanceToSqr(mc.player.position()) < 96.0 * 96.0) {
-				particles(mc, z);
+			// one small flame that rises from the outer ring now and then, nothing more
+			if (z.age < z.duration && z.age % 6 == 0 && z.heights != null
+				&& z.center.distanceToSqr(mc.player.position()) < 64.0 * 64.0) {
+				double ang = RNG.nextDouble() * TAU;
+				double r = z.radius * 0.97;
+				double x = z.center.x + Math.cos(ang) * r;
+				double zz = z.center.z + Math.sin(ang) * r;
+				mc.level.addParticle(ParticleTypes.FLAME, x, heightAt(z, x, zz) + 0.1, zz, 0.0, 0.05, 0.0);
 			}
 		}
 	}
@@ -157,36 +170,6 @@ public final class VoidRender {
 		return z.heights[(ix + z.half) * n + (iz + z.half)];
 	}
 
-	/** Particles that start in the area and are drawn towards the Black Hole, with a little swirl. */
-	private static void particles(Minecraft mc, Zone z) {
-		double open = Math.min(1.0, z.age / (double) OPEN_TICKS);
-		Vec3 core = z.center.add(0.0, CORE_HEIGHT, 0.0);
-		for (int i = 0; i < 6; i++) {
-			double ang = RNG.nextDouble() * TAU;
-			double r = z.radius * (0.25 + 0.75 * RNG.nextDouble()) * open;
-			double x = z.center.x + Math.cos(ang) * r;
-			double zz = z.center.z + Math.sin(ang) * r;
-			double y = heightAt(z, x, zz) + 0.2 + RNG.nextDouble() * 2.2;
-			Vec3 to = core.subtract(x, y, zz);
-			double dist = to.length();
-			if (dist < 0.5) {
-				continue;
-			}
-			Vec3 dir = to.scale(1.0 / dist);
-			double speed = dist / 14.0;
-			double vx = dir.x * speed - dir.z * 0.05;
-			double vy = dir.y * speed;
-			double vz = dir.z * speed + dir.x * 0.05;
-			if (i % 3 == 0) {
-				mc.level.addParticle(ParticleTypes.SQUID_INK, x, y, zz, vx, vy, vz);
-			} else if (i % 3 == 1) {
-				mc.level.addParticle(ParticleTypes.FLAME, x, y, zz, vx, vy, vz);
-			} else {
-				mc.level.addParticle(ParticleTypes.SMALL_FLAME, x, y, zz, vx, vy, vz);
-			}
-		}
-	}
-
 	// ------------------------------------------------------------------ drawing
 
 	private static void render(WorldRenderContext ctx) {
@@ -205,7 +188,7 @@ public final class VoidRender {
 			if (z.heights == null || z.center.distanceToSqr(cam) > 160.0 * 160.0) {
 				continue;
 			}
-			drawZone(m, cam, z, partial, time);
+			drawZone(m, z, partial, time);
 		}
 		ms.popPose();
 		BATCH.flush(mc);
@@ -216,16 +199,15 @@ public final class VoidRender {
 		return 1.0 - (1.0 - c) * (1.0 - c);
 	}
 
-	private static void drawZone(Matrix4fc m, Vec3 cam, Zone z, float partial, double time) {
+	private static void drawZone(Matrix4fc m, Zone z, float partial, double time) {
 		double age = z.age + partial;
-		double open = ease(age / OPEN_TICKS);
-		double endIn = z.duration - age;
-		double implode = Math.max(0.0, Math.min(1.0, (IMPLODE_TICKS - endIn) / IMPLODE_TICKS));
 		if (age < z.duration) {
-			ground(m, z, open, time);
-			blackHole(m, z, open * (1.0 - implode * implode), implode, time);
+			double open = ease(age / OPEN_TICKS);
+			double fade = Math.max(0.0, Math.min(1.0, (z.duration - age) / CLOSE_TICKS));
+			circle(m, z, open, fade, time);
+			pillar(m, z, open, fade, time);
 		} else {
-			burst(m, z, (age - z.duration) / BURST_TICKS);
+			burst(m, z, (age - z.duration) / BURST_TICKS, time);
 		}
 	}
 
@@ -239,197 +221,164 @@ public final class VoidRender {
 		return (float) Math.max(0.0, Math.min(1.0, v));
 	}
 
-	private static void quad(Matrix4fc m, Vec3 a, Vec3 b, Vec3 c, Vec3 d, float r, float g, float bl, double alpha) {
+	private static void quad(Matrix4fc m, Vec3 a, Vec3 b, Vec3 c, Vec3 d, float[] col, double alpha) {
 		BATCH.quad(m,
 			(float) a.x, (float) a.y, (float) a.z, (float) b.x, (float) b.y, (float) b.z,
 			(float) c.x, (float) c.y, (float) c.z, (float) d.x, (float) d.y, (float) d.z,
-			r, g, bl, clamp01(alpha));
+			col[0], col[1], col[2], clamp01(alpha));
 	}
 
 	/** A flat band on the ground between two radii, from angle a0 to a1. */
-	private static void groundBand(Matrix4fc m, Zone z, double r0, double r1, double a0, double a1, double lift,
-		float r, float g, float b, double alpha) {
-		quad(m, gp(z, r0, a0, lift), gp(z, r0, a1, lift), gp(z, r1, a1, lift), gp(z, r1, a0, lift), r, g, b, alpha);
+	private static void band(Matrix4fc m, Zone z, double r0, double r1, double a0, double a1, double lift,
+		float[] col, double alpha) {
+		quad(m, gp(z, r0, a0, lift), gp(z, r0, a1, lift), gp(z, r1, a1, lift), gp(z, r1, a0, lift), col, alpha);
 	}
 
-	/** The dark disc, the glowing boundary, the boundary curtain, pulses and spiral arms on the ground. */
-	private static void ground(Matrix4fc m, Zone z, double open, double time) {
+	/** A flat ring made of {@code segs} bands. */
+	private static void ring(Matrix4fc m, Zone z, double r0, double r1, int segs, double lift, float[] col, double alpha) {
+		for (int i = 0; i < segs; i++) {
+			band(m, z, r0, r1, i * TAU / segs, (i + 1) * TAU / segs, lift, col, alpha);
+		}
+	}
+
+	/** A straight flat line on the ground between two ground points. */
+	private static void line(Matrix4fc m, Vec3 a, Vec3 b, double w, float[] col, double alpha) {
+		double dx = b.x - a.x;
+		double dz = b.z - a.z;
+		double len = Math.sqrt(dx * dx + dz * dz);
+		if (len < 1.0E-4) {
+			return;
+		}
+		double px = -dz / len * w;
+		double pz = dx / len * w;
+		quad(m, a.add(px, 0.0, pz), a.add(-px, 0.0, -pz), b.add(-px, 0.0, -pz), b.add(px, 0.0, pz), col, alpha);
+	}
+
+	/** A flat diamond (rune mark) lying on the ground. */
+	private static void diamond(Matrix4fc m, Zone z, double r, double ang, double size, double lift, float[] col, double alpha) {
+		Vec3 c = gp(z, r, ang, lift);
+		double ca = Math.cos(ang);
+		double sa = Math.sin(ang);
+		// long axis points outwards, short axis along the ring
+		quad(m, c.add(ca * size * 1.6, 0.0, sa * size * 1.6), c.add(-sa * size, 0.0, ca * size),
+			c.add(-ca * size * 1.6, 0.0, -sa * size * 1.6), c.add(sa * size, 0.0, -ca * size), col, alpha);
+	}
+
+	/** The magic circle on the ground. */
+	private static void circle(Matrix4fc m, Zone z, double open, double fade, double time) {
 		double radius = z.radius * open;
-		if (radius < 0.2) {
+		if (radius < 0.4 || fade <= 0.01) {
 			return;
 		}
-		double pulse = 0.85 + 0.15 * Math.sin(time * 0.25);
-		final int segs = 48;
-		final int bands = 6;
-		for (int j = 0; j < bands; j++) {
-			double r0 = radius * j / bands;
-			double r1 = radius * (j + 1) / bands;
-			double al = 0.80 - 0.45 * (j / (double) bands);
-			for (int i = 0; i < segs; i++) {
-				groundBand(m, z, r0, r1, i * TAU / segs, (i + 1) * TAU / segs, 0.06, 0.02F, 0.0F, 0.05F, al);
-			}
+		double pulse = (0.88 + 0.12 * Math.sin(time * 0.18)) * fade;
+		final int segs = 96;
+
+		// a very faint warm fill, the ground stays clearly visible
+		for (int j = 0; j < 3; j++) {
+			ring(m, z, radius * j / 3.0, radius * (j + 1) / 3.0, 48, 0.05, ORANGE, 0.06 * fade);
 		}
-		// the glowing boundary on the ground, with a wide soft glow
-		final int bsegs = 96;
-		for (int i = 0; i < bsegs; i++) {
-			double a0 = i * TAU / bsegs;
-			double a1 = (i + 1) * TAU / bsegs;
-			groundBand(m, z, radius - 1.0, radius + 0.6, a0, a1, 0.07, 1.0F, 0.40F, 0.05F, 0.16 * pulse);
-			groundBand(m, z, radius - 0.28, radius + 0.12, a0, a1, 0.09, 1.0F, 0.55F, 0.10F, 0.95 * pulse);
-			// glowing curtain standing on the boundary
+		// outer double ring with a soft glow
+		ring(m, z, radius - 0.9, radius + 0.35, segs, 0.06, ORANGE, 0.10 * pulse);
+		ring(m, z, radius - 0.30, radius - 0.12, segs, 0.09, GOLD, 0.95 * pulse);
+		ring(m, z, radius - 0.02, radius + 0.10, segs, 0.09, ORANGE, 0.90 * pulse);
+		// subtle purple secondary ring and a thin inner orange ring
+		ring(m, z, radius * 0.72 - 0.07, radius * 0.72 + 0.07, segs, 0.09, PURPLE, 0.90 * fade);
+		ring(m, z, radius * 0.50 - 0.05, radius * 0.50 + 0.05, segs, 0.10, ORANGE, 0.75 * fade);
+
+		// rotating rune dashes between the outer ring and the purple ring
+		for (int i = 0; i < 24; i++) {
+			double a = time * 0.012 + i * TAU / 24.0;
+			band(m, z, radius * 0.86 - 0.12, radius * 0.86 + 0.12, a, a + TAU / 24.0 * 0.45, 0.10, GOLD, 0.90 * fade);
+		}
+		// diamonds on the outer ring (big on the four main directions, small in between)
+		for (int i = 0; i < 8; i++) {
+			double a = i * TAU / 8.0 + time * 0.004;
+			diamond(m, z, radius - 0.2, a, i % 2 == 0 ? 0.42 : 0.24, 0.11, i % 2 == 0 ? GOLD : ORANGE, 0.95 * fade);
+		}
+		// cyan accents on the purple ring, turning the other way
+		for (int i = 0; i < 4; i++) {
+			diamond(m, z, radius * 0.72, i * TAU / 4.0 - time * 0.02, 0.22, 0.11, CYAN, 0.95 * fade);
+		}
+		// two triangles that turn slowly against each other (a hexagram)
+		double rr = radius * 0.50;
+		for (int t = 0; t < 2; t++) {
+			double rot = (t == 0 ? 1.0 : -1.0) * time * 0.015 + t * Math.PI / 3.0;
 			for (int k = 0; k < 3; k++) {
-				double l0 = 0.09 + k * 0.45;
-				double l1 = 0.09 + (k + 1) * 0.45;
-				quad(m, gp(z, radius, a0, l0), gp(z, radius, a1, l0), gp(z, radius, a1, l1), gp(z, radius, a0, l1),
-					1.0F, 0.45F, 0.06F, (0.30 - 0.10 * k) * pulse);
+				double a0 = rot + k * TAU / 3.0;
+				double a1 = rot + (k + 1) * TAU / 3.0;
+				line(m, gp(z, rr, a0, 0.12), gp(z, rr, a1, 0.12), 0.07, t == 0 ? GOLD : ORANGE, 0.85 * fade);
 			}
 		}
-		// rings that run inward
-		for (int k = 0; k < 3; k++) {
-			double f = (time * 0.02 + k / 3.0) % 1.0;
-			double r = radius * (1.0 - f);
-			double al = 0.6 * Math.sin(Math.PI * f);
-			if (r > 0.8) {
-				for (int i = 0; i < segs; i++) {
-					groundBand(m, z, r - 0.10, r + 0.10, i * TAU / segs, (i + 1) * TAU / segs, 0.10, 1.0F, 0.5F, 0.08F, al);
-				}
-			}
+		// two soft pulses that run outwards
+		for (int k = 0; k < 2; k++) {
+			double f = (time * 0.02 + k * 0.5) % 1.0;
+			double r = radius * (0.25 + 0.70 * f);
+			ring(m, z, r - 0.06, r + 0.06, 72, 0.13, ORANGE, 0.5 * Math.sin(Math.PI * f) * fade);
 		}
-		// spiral arms swirling into the centre
-		final int steps = 28;
-		for (int arm = 0; arm < 4; arm++) {
-			double off = arm * TAU / 4.0 + time * 0.05;
-			for (int s = 0; s < steps; s++) {
-				double t0 = s / (double) steps;
-				double t1 = (s + 1) / (double) steps;
-				double r0 = radius * (1.0 - 0.92 * t0);
-				double r1 = radius * (1.0 - 0.92 * t1);
-				double a0 = off + 2.8 * t0;
-				double a1 = off + 2.8 * t1;
-				double w0 = 0.20 * (1.0 - t0 * 0.6);
-				double w1 = 0.20 * (1.0 - t1 * 0.6);
-				quad(m, gp(z, r0 - w0, a0, 0.11), gp(z, r0 + w0, a0, 0.11), gp(z, r1 + w1, a1, 0.11), gp(z, r1 - w1, a1, 0.11),
-					1.0F, 0.42F, 0.06F, 0.55 * (1.0 - t0 * 0.5));
-			}
+		// the glass-like energy cylinder in the middle, with a bright rim on top and at the bottom
+		double rc = radius * 0.38;
+		double h = 1.3 * open;
+		for (int i = 0; i < 48; i++) {
+			double a0 = i * TAU / 48.0;
+			double a1 = (i + 1) * TAU / 48.0;
+			quad(m, gp(z, rc, a0, 0.06), gp(z, rc, a1, 0.06), gp(z, rc, a1, h), gp(z, rc, a0, h), ORANGE, 0.20 * pulse);
+			quad(m, gp(z, rc, a0, h - 0.08), gp(z, rc, a1, h - 0.08), gp(z, rc, a1, h), gp(z, rc, a0, h), GOLD, 0.85 * pulse);
+			quad(m, gp(z, rc, a0, 0.06), gp(z, rc, a1, 0.06), gp(z, rc, a1, 0.14), gp(z, rc, a0, 0.14), GOLD, 0.70 * pulse);
 		}
 	}
 
-	private static Vec3 pt(Vec3 c, double r, double theta, double phi) {
-		double s = Math.sin(theta);
-		return new Vec3(c.x + r * s * Math.cos(phi), c.y + r * Math.cos(theta), c.z + r * s * Math.sin(phi));
+	private static void crossed(Matrix4fc m, Vec3 base, double y0, double y1, double w, double ang, float[] col, double alpha) {
+		double ca = Math.cos(ang) * w;
+		double sa = Math.sin(ang) * w;
+		for (int k = 0; k < 2; k++) {
+			double dx = k == 0 ? ca : -sa;
+			double dz = k == 0 ? sa : ca;
+			quad(m, new Vec3(base.x - dx, y0, base.z - dz), new Vec3(base.x + dx, y0, base.z + dz),
+				new Vec3(base.x + dx, y1, base.z + dz), new Vec3(base.x - dx, y1, base.z - dz), col, alpha);
+		}
 	}
 
-	private static void sphere(Matrix4fc m, Vec3 c, double r, int lat, int lon, float cr, float cg, float cb, double alpha) {
-		if (r < 0.02) {
+	/** A thin light pillar over the centre that fades out upwards, with a floating gold diamond. */
+	private static void pillar(Matrix4fc m, Zone z, double open, double fade, double time) {
+		if (open < 0.05 || fade <= 0.01) {
 			return;
 		}
-		for (int i = 0; i < lat; i++) {
-			double t0 = Math.PI * i / lat;
-			double t1 = Math.PI * (i + 1) / lat;
-			for (int j = 0; j < lon; j++) {
-				double p0 = j * TAU / lon;
-				double p1 = (j + 1) * TAU / lon;
-				quad(m, pt(c, r, t0, p0), pt(c, r, t0, p1), pt(c, r, t1, p1), pt(c, r, t1, p0), cr, cg, cb, alpha);
-			}
+		double gy = heightAt(z, z.center.x, z.center.z) + 0.06;
+		double pulse = (0.9 + 0.1 * Math.sin(time * 0.2)) * fade;
+		double top = PILLAR_HEIGHT * open;
+		final int slices = 6;
+		for (int s = 0; s < slices; s++) {
+			double y0 = gy + top * s / slices;
+			double y1 = gy + top * (s + 1) / slices;
+			double a = 1.0 - s / (double) slices;
+			crossed(m, z.center, y0, y1, 0.30, time * 0.01, ORANGE, 0.07 * a * pulse);
+			crossed(m, z.center, y0, y1, 0.12, time * 0.01, GOLD, 0.40 * a * a * pulse);
+			crossed(m, z.center, y0, y1, 0.04, time * 0.01, WARM_WHITE, 0.85 * a * a * pulse);
 		}
+		double dy = gy + 2.6 * open + Math.sin(time * 0.08) * 0.15;
+		double spin = time * 0.05;
+		Vec3 c = new Vec3(z.center.x, dy, z.center.z);
+		double s = 0.45;
+		crossed(m, c, dy - s * 1.5, dy + s * 1.5, s, spin, GOLD, 0.95 * fade);
+		crossed(m, c, dy - s * 0.75, dy + s * 0.75, s * 0.5, spin, WARM_WHITE, 0.95 * fade);
 	}
 
-	/** A point of a flat disc that is tilted about the X axis and turned about the Y axis. */
-	private static Vec3 tilted(Vec3 core, double r, double ang, double tilt, double yaw) {
-		double x = Math.cos(ang) * r;
-		double z = Math.sin(ang) * r;
-		double y2 = -z * Math.sin(tilt);
-		double z2 = z * Math.cos(tilt);
-		double x3 = x * Math.cos(yaw) - z2 * Math.sin(yaw);
-		double z3 = x * Math.sin(yaw) + z2 * Math.cos(yaw);
-		return core.add(x3, y2, z3);
-	}
-
-	/** The Black Hole: deep black core, orange glow shells, spinning rings, a vortex and a funnel down to the ground. */
-	private static void blackHole(Matrix4fc m, Zone z, double scale, double implode, double time) {
-		if (scale < 0.03) {
-			return;
-		}
-		Vec3 core = z.center.add(0.0, CORE_HEIGHT, 0.0);
-		double cr = 1.15 * scale * (1.0 + 0.03 * Math.sin(time * 0.3));
-		double glow = 1.0 + implode * 2.0;
-		sphere(m, core, cr * 1.7, 8, 14, 1.0F, 0.35F, 0.04F, 0.06 * glow);
-		sphere(m, core, cr * 1.35, 8, 14, 1.0F, 0.45F, 0.05F, 0.12 * glow);
-		sphere(m, core, cr * 1.15, 8, 14, 1.0F, 0.55F, 0.10F, 0.25 * glow);
-		sphere(m, core, cr, 10, 16, 0.0F, 0.0F, 0.0F, 1.0);
-
-		// glowing rings: broken into dashes, so their spin can be seen
-		final int ringSegs = 48;
-		for (int k = 0; k < 3; k++) {
-			double r = (1.9 + 0.7 * k) * scale;
-			double tilt = 0.35 + 0.12 * k;
-			double yaw = time * (0.06 - 0.015 * k) * (k % 2 == 0 ? 1.0 : -1.0);
-			double w = (0.14 + 0.04 * k) * scale;
-			float g = 0.55F - 0.12F * k;
-			for (int i = 0; i < ringSegs; i++) {
-				if ((i + k) % 5 == 4) {
-					continue;
-				}
-				double a0 = i * TAU / ringSegs;
-				double a1 = (i + 1) * TAU / ringSegs;
-				quad(m, tilted(core, r - w, a0, tilt, yaw), tilted(core, r + w, a0, tilt, yaw),
-					tilted(core, r + w, a1, tilt, yaw), tilted(core, r - w, a1, tilt, yaw),
-					1.0F, g, 0.06F, (0.90 - 0.18 * k) * Math.min(1.0, scale * 1.5));
-			}
-		}
-
-		// vortex arms spiralling into the core, in the plane of the inner ring
-		final int steps = 24;
-		for (int arm = 0; arm < 3; arm++) {
-			double off = arm * TAU / 3.0 + time * 0.14;
-			for (int s = 0; s < steps; s++) {
-				double t0 = s / (double) steps;
-				double t1 = (s + 1) / (double) steps;
-				double r0 = (3.8 - 2.5 * t0) * scale;
-				double r1 = (3.8 - 2.5 * t1) * scale;
-				double a0 = off + 3.4 * t0;
-				double a1 = off + 3.4 * t1;
-				double w0 = 0.20 * (1.0 - 0.7 * t0) * scale;
-				double w1 = 0.20 * (1.0 - 0.7 * t1) * scale;
-				quad(m, tilted(core, r0 - w0, a0, 0.35, 0.0), tilted(core, r0 + w0, a0, 0.35, 0.0),
-					tilted(core, r1 + w1, a1, 0.35, 0.0), tilted(core, r1 - w1, a1, 0.35, 0.0),
-					1.0F, 0.5F, 0.08F, 0.75 * (1.0 - 0.3 * t0));
-			}
-		}
-
-		// a dark funnel from the ground to the core
-		final int blades = 10;
-		for (int i = 0; i < blades; i++) {
-			double a0 = i * TAU / blades + time * 0.08;
-			double a1 = (i + 0.5) * TAU / blades + time * 0.08;
-			Vec3 g0 = gp(z, 1.5 * scale, a0, 0.12);
-			Vec3 g1 = gp(z, 1.5 * scale, a1, 0.12);
-			Vec3 c0 = core.add(Math.cos(a0 + 0.8) * 0.5 * scale, -0.4 * scale, Math.sin(a0 + 0.8) * 0.5 * scale);
-			Vec3 c1 = core.add(Math.cos(a1 + 0.8) * 0.5 * scale, -0.4 * scale, Math.sin(a1 + 0.8) * 0.5 * scale);
-			quad(m, g0, g1, c1, c0, 0.08F, 0.01F, 0.0F, 0.32);
-		}
-	}
-
-	/** The collapse: a shockwave runs outwards along the ground, a flash column and a shell leave the centre. */
-	private static void burst(Matrix4fc m, Zone z, double k) {
+	/** The collapse: one clean ring runs outwards along the ground and a short flash column fades. */
+	private static void burst(Matrix4fc m, Zone z, double k, double time) {
 		double e = ease(k);
 		double fade = 1.0 - k;
-		double r = z.radius * (0.1 + 1.1 * e);
-		final int segs = 72;
-		double width = 0.3 + 1.0 * fade;
-		for (int i = 0; i < segs; i++) {
-			double a0 = i * TAU / segs;
-			double a1 = (i + 1) * TAU / segs;
-			groundBand(m, z, Math.max(0.0, r - width), r + 0.2, a0, a1, 0.10, 1.0F, 0.6F, 0.15F, 0.95 * fade);
-			groundBand(m, z, Math.max(0.0, r - width * 3.0), r - width, a0, a1, 0.08, 1.0F, 0.35F, 0.05F, 0.30 * fade);
-			for (int h = 0; h < 3; h++) {
-				double l0 = 0.10 + h * 0.7 * fade;
-				double l1 = 0.10 + (h + 1) * 0.7 * fade;
-				quad(m, gp(z, r, a0, l0), gp(z, r, a1, l0), gp(z, r, a1, l1), gp(z, r, a0, l1), 1.0F, 0.5F, 0.08F, (0.5 - 0.15 * h) * fade);
-			}
+		double r = z.radius * (0.3 + 0.9 * e);
+		double width = 0.25 + 0.6 * fade;
+		ring(m, z, Math.max(0.0, r - width), r + 0.1, 96, 0.10, GOLD, 0.95 * fade);
+		ring(m, z, Math.max(0.0, r - width * 3.0), r - width, 96, 0.08, ORANGE, 0.22 * fade);
+		double gy = heightAt(z, z.center.x, z.center.z) + 0.06;
+		double w = 0.3 + 0.6 * e;
+		for (int s = 0; s < 4; s++) {
+			double y0 = gy + PILLAR_HEIGHT * s / 4.0;
+			double y1 = gy + PILLAR_HEIGHT * (s + 1) / 4.0;
+			double a = 1.0 - s / 4.0;
+			crossed(m, z.center, y0, y1, w, time * 0.01, ORANGE, 0.20 * a * fade * fade);
+			crossed(m, z.center, y0, y1, w * 0.3, time * 0.01, WARM_WHITE, 0.6 * a * fade * fade);
 		}
-		Vec3 core = z.center.add(0.0, CORE_HEIGHT, 0.0);
-		sphere(m, core, 0.4 + 7.0 * e, 8, 14, 1.0F, 0.5F, 0.10F, 0.30 * fade * fade);
-		sphere(m, core, 0.3 + 3.0 * e, 8, 14, 1.0F, 0.85F, 0.55F, 0.45 * fade * fade);
 	}
 }

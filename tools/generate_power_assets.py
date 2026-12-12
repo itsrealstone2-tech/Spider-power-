@@ -3,11 +3,13 @@
 
 Standard library only. It writes its own files and does not touch the Spider Ultimate assets.
 
-The Void Trident is a real 3D model (many small boxes), built after the legendary trident reference picture:
-golden-orange prongs, a cyan crystal core with purple fins, a segmented cream shaft with purple bands and a golden
-pointed bottom tip. The model is authored upright and then turned 45 degrees in the picture plane (element rotation),
-so that it sits like the diagonal sprite of a handheld tool: handle bottom left, prongs top right. The texture is only
-a colour palette: every box face points at one pixel of it.
+The Void Trident is a real 3D model (many small boxes), built after the legendary trident reference picture, but
+slim and elegant: golden-orange prongs, a cyan crystal core with purple fins, a segmented cream shaft with purple
+bands and a golden pointed bottom tip. The model is authored upright and then turned 45 degrees in the picture plane
+(element rotation), so that it sits like the diagonal sprite of a handheld tool: handle bottom left, prongs top right.
+The texture is only a colour palette: every box face points at one pixel of it. The gold, orange, cyan and white
+boxes are emissive (light_emission, no directional shading), so they glow like the reference picture, while the cream
+shaft keeps its normal lighting and the texture stays readable.
 """
 import json
 import os
@@ -57,6 +59,18 @@ COLORS = [
 ]
 NAMES = [n for n, _ in COLORS]
 
+# glowing parts: colour -> light emission (0-15)
+EMISSIVE = {
+    "ORANGE_DEEP": 11,
+    "ORANGE": 14,
+    "GOLD": 15,
+    "GOLD_LIGHT": 15,
+    "CYAN": 15,
+    "CYAN_LIGHT": 15,
+    "WHITE": 15,
+    "PURPLE": 12,
+}
+
 
 def palette_texture():
     row = [(r, g, b, 255) for _, (r, g, b) in COLORS]
@@ -72,12 +86,16 @@ def cube(x1, u1, z1, x2, u2, z2, color):
     """A box. x and z are across the weapon, u is along it from the bottom tip (0) to the top (about 22)."""
     i = NAMES.index(color)
     face = {"uv": [i, 0, i + 1, 1], "texture": "#0"}
-    ELEMENTS.append({
+    element = {
         "from": [round(x1, 3), round(u1 - 3.0, 3), round(z1, 3)],
         "to": [round(x2, 3), round(u2 - 3.0, 3), round(z2, 3)],
         "rotation": {"angle": -45, "axis": "z", "origin": [8, 8, 8]},
-        "faces": {n: dict(face) for n in ("north", "east", "south", "west", "up", "down")},
-    })
+    }
+    if color in EMISSIVE:
+        element["light_emission"] = EMISSIVE[color]
+        element["shade"] = False
+    element["faces"] = {n: dict(face) for n in ("north", "east", "south", "west", "up", "down")}
+    ELEMENTS.append(element)
 
 
 def mirror(x1, u1, z1, x2, u2, z2, color):
@@ -90,44 +108,44 @@ def both(x1, u1, z1, x2, u2, z2, color):
 
 
 def build_trident():
-    # bottom arrow tip (golden orange)
-    cube(7.2, 0.0, 7.2, 8.8, 2.4, 8.8, "GOLD")
-    cube(6.4, 2.4, 6.6, 9.6, 3.6, 9.4, "ORANGE")
-    both(5.4, 2.6, 7.1, 6.6, 4.4, 8.9, "GOLD_LIGHT")
-    # bottom crystal collar with purple fins
-    cube(6.2, 4.4, 6.2, 9.8, 6.2, 9.8, "CYAN")
-    cube(7.2, 4.9, 9.8, 8.8, 5.8, 10.05, "CYAN_LIGHT")
-    cube(7.2, 4.9, 5.95, 8.8, 5.8, 6.2, "CYAN_LIGHT")
-    both(4.6, 4.6, 7.3, 6.2, 5.9, 8.7, "PURPLE")
-    cube(7.3, 4.6, 4.6, 8.7, 5.9, 6.2, "PURPLE_DARK")
-    cube(7.3, 4.6, 9.8, 8.7, 5.9, 11.4, "PURPLE_DARK")
-    # segmented cream shaft with glowing purple bands
-    for k in range(5):
-        u0 = 6.2 + k * 1.6
-        cube(7.1, u0, 7.1, 8.9, u0 + 1.6, 8.9, "CREAM" if k % 2 == 0 else "TAN")
-    for ub in (7.5, 10.7, 13.3):
-        cube(6.7, ub, 6.7, 9.3, ub + 0.4, 9.3, "PURPLE")
-    # top collar and the cyan crystal core with purple fins
-    cube(6.3, 14.2, 6.3, 9.7, 15.0, 9.7, "PURPLE_DARK")
-    cube(5.6, 15.0, 5.6, 10.4, 19.0, 10.4, "CYAN")
-    cube(6.8, 16.0, 10.4, 9.2, 18.0, 10.65, "CYAN_LIGHT")
-    cube(6.8, 16.0, 5.35, 9.2, 18.0, 5.6, "CYAN_LIGHT")
-    cube(5.4, 14.9, 5.4, 6.4, 19.1, 6.4, "CYAN_DARK")
-    cube(9.6, 14.9, 9.6, 10.6, 19.1, 10.6, "CYAN_DARK")
-    both(3.6, 15.8, 7.0, 5.4, 19.6, 9.0, "CYAN")
-    both(2.4, 14.6, 7.4, 3.8, 16.4, 8.6, "PURPLE")
-    cube(7.2, 16.6, 10.65, 8.8, 20.0, 11.6, "PURPLE")
-    cube(7.2, 16.6, 4.4, 8.8, 20.0, 5.35, "PURPLE")
+    # bottom arrow tip (golden orange) with two small barbs
+    cube(7.3, 0.5, 7.45, 8.7, 2.5, 8.55, "GOLD")
+    cube(6.7, 2.5, 7.3, 9.3, 3.5, 8.7, "ORANGE")
+    both(5.9, 2.6, 7.45, 6.7, 4.0, 8.55, "GOLD_LIGHT")
+    # lower crystal collar with small purple fins
+    cube(6.9, 3.9, 6.9, 9.1, 5.3, 9.1, "CYAN")
+    cube(7.4, 4.2, 9.1, 8.6, 5.0, 9.25, "CYAN_LIGHT")
+    cube(7.4, 4.2, 6.75, 8.6, 5.0, 6.9, "CYAN_LIGHT")
+    both(5.4, 4.0, 7.5, 6.9, 5.2, 8.5, "PURPLE")
+    # slim segmented cream shaft with glowing purple bands
+    for k in range(6):
+        u0 = 5.3 + k * 1.45
+        cube(7.4, u0, 7.4, 8.6, u0 + 1.45, 8.6, "CREAM" if k % 2 == 0 else "TAN")
+    for ub in (6.5, 9.4, 12.3):
+        cube(7.1, ub, 7.1, 8.9, ub + 0.35, 8.9, "PURPLE")
+    # top collar: dark purple and a golden ring
+    cube(7.0, 14.0, 7.0, 9.0, 14.7, 9.0, "PURPLE_DARK")
+    cube(6.6, 14.7, 6.6, 9.4, 15.2, 9.4, "GOLD")
+    # cyan crystal core with bright facets and purple fins
+    cube(6.6, 15.2, 6.6, 9.4, 18.0, 9.4, "CYAN")
+    cube(7.3, 15.9, 9.4, 8.7, 17.4, 9.55, "CYAN_LIGHT")
+    cube(7.3, 15.9, 6.45, 8.7, 17.4, 6.6, "CYAN_LIGHT")
+    cube(6.45, 15.9, 7.3, 6.6, 17.4, 8.7, "CYAN_LIGHT")
+    cube(9.4, 15.9, 7.3, 9.55, 17.4, 8.7, "CYAN_LIGHT")
+    cube(7.6, 16.3, 9.55, 8.4, 17.0, 9.65, "WHITE")
+    both(5.2, 14.7, 7.55, 6.8, 15.8, 8.45, "PURPLE")
+    both(4.6, 15.8, 7.6, 6.45, 17.6, 8.4, "PURPLE")
+    both(3.9, 17.0, 7.7, 4.8, 18.8, 8.3, "PURPLE_DARK")
     # centre prong
-    cube(7.0, 19.0, 7.0, 9.0, 19.8, 9.0, "ORANGE_DEEP")
-    cube(7.0, 19.8, 7.0, 9.0, 20.4, 9.0, "ORANGE")
-    cube(6.2, 20.4, 6.8, 9.8, 21.4, 9.2, "GOLD")
-    cube(7.2, 21.4, 7.2, 8.8, 22.0, 8.8, "GOLD_LIGHT")
-    # side prongs (zig-zag, golden heads with a cyan shard)
-    both(5.8, 18.8, 7.0, 7.0, 20.2, 9.0, "ORANGE_DEEP")
-    both(4.4, 19.6, 7.0, 5.8, 20.8, 9.0, "ORANGE")
-    both(2.8, 20.2, 6.6, 4.4, 21.4, 9.4, "GOLD")
-    both(2.4, 21.4, 7.4, 3.4, 22.2, 8.6, "CYAN_LIGHT")
+    cube(7.4, 18.0, 7.4, 8.6, 19.8, 8.6, "ORANGE_DEEP")
+    cube(7.4, 19.8, 7.4, 8.6, 20.6, 8.6, "ORANGE")
+    cube(6.9, 20.6, 7.3, 9.1, 21.4, 8.7, "GOLD")
+    cube(7.4, 21.4, 7.45, 8.6, 22.0, 8.55, "GOLD_LIGHT")
+    # side prongs: slim zig-zag with golden heads
+    both(5.8, 18.0, 7.45, 7.0, 19.4, 8.55, "ORANGE_DEEP")
+    both(4.6, 19.2, 7.45, 5.8, 20.6, 8.55, "ORANGE")
+    both(3.6, 20.4, 7.45, 4.8, 21.6, 8.55, "GOLD")
+    both(3.2, 21.6, 7.6, 4.2, 22.0, 8.4, "GOLD_LIGHT")
 
 
 DISPLAY = {
@@ -135,9 +153,10 @@ DISPLAY = {
     "thirdperson_lefthand": {"rotation": [0, 90, -55], "translation": [0, 4.0, 0.5], "scale": [0.85, 0.85, 0.85]},
     "firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.13, 3.2, 1.13], "scale": [0.68, 0.68, 0.68]},
     "firstperson_lefthand": {"rotation": [0, 90, -25], "translation": [1.13, 3.2, 1.13], "scale": [0.68, 0.68, 0.68]},
+    "gui": {"rotation": [0, 0, 0], "translation": [0, 0, 0], "scale": [0.9, 0.9, 0.9]},
     "ground": {"rotation": [0, 0, 0], "translation": [0, 2, 0], "scale": [0.5, 0.5, 0.5]},
     "head": {"rotation": [0, 180, 0], "translation": [0, 13, 7], "scale": [1, 1, 1]},
-    "fixed": {"rotation": [0, 180, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
+    "fixed": {"rotation": [0, 180, 0], "translation": [0, 0, 0], "scale": [0.9, 0.9, 0.9]},
 }
 
 
