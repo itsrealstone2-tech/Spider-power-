@@ -23,8 +23,16 @@ public class PowersClient implements ClientModInitializer {
 			(payload, ctx) -> VoidRender.start(payload));
 		ClientPlayNetworking.registerGlobalReceiver(PowerPackets.VoidZoneStop.TYPE,
 			(payload, ctx) -> VoidRender.stop(payload.id()));
-		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> VoidRender.clear());
+		ClientPlayNetworking.registerGlobalReceiver(PowerPackets.RopeStart.TYPE,
+			(payload, ctx) -> RopeRender.start(payload));
+		ClientPlayNetworking.registerGlobalReceiver(PowerPackets.RopeStop.TYPE,
+			(payload, ctx) -> RopeRender.stop(payload.id()));
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
+			VoidRender.clear();
+			RopeRender.clear();
+		});
 		VoidRender.init();
+		RopeRender.init();
 		ClientTickEvents.END_CLIENT_TICK.register(PowersClient::tick);
 	}
 
@@ -40,11 +48,17 @@ public class PowersClient implements ClientModInitializer {
 		while (PowerKeys.GRAB.consumeClick()) {
 			act(mc, hold, new PowerPackets.CarryGrab(), PowerPackets.CarryGrab.TYPE);
 		}
+		while (PowerKeys.SUMMON.consumeClick()) {
+			act(mc, hold, new PowerPackets.CarrySummon(), PowerPackets.CarrySummon.TYPE);
+		}
 		while (PowerKeys.THROW.consumeClick()) {
 			act(mc, hold, new PowerPackets.CarryThrow(), PowerPackets.CarryThrow.TYPE);
 		}
 		while (PowerKeys.DROP.consumeClick()) {
 			act(mc, hold, new PowerPackets.CarryDrop(), PowerPackets.CarryDrop.TYPE);
+		}
+		while (PowerKeys.ROPE.consumeClick()) {
+			act(mc, hold, new PowerPackets.RopeRequest(), PowerPackets.RopeRequest.TYPE);
 		}
 	}
 

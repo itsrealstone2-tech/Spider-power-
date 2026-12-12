@@ -30,8 +30,7 @@ import java.util.OptionalInt;
  * The drawing code follows the Fabric documentation example for custom render pipelines (1.21.11).
  * This is the Hero Powers own copy, so the mod does not need any class of another mod.
  * <p>
- * The effects are authored with warm base colours (red channel at 1.0). They are mapped here onto the Hero Powers
- * palette: deep purple, electric blue and bright cyan, with whitish accents. Dark colours (the black hole) stay.
+ * Colours are drawn exactly as given: the effects use the orange dimensional palette (orange, gold, purple, cyan).
  */
 public final class PowerQuadBatch {
 	private static final RenderPipeline PIPELINE = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
@@ -48,33 +47,11 @@ public final class PowerQuadBatch {
 	private MappableRingBuffer vertexBuffer;
 	private int vertexCount;
 
-	private static float clamp01(float v) {
-		return Math.max(0.0F, Math.min(1.0F, v));
-	}
-
 	/** Adds one quad (four corners in order) as seen from both sides. */
 	public void quad(Matrix4fc m,
 					 float x1, float y1, float z1, float x2, float y2, float z2,
 					 float x3, float y3, float z3, float x4, float y4, float z4,
 					 float r, float g, float b, float a) {
-		if (r > 0.9F) {
-			float t = clamp01((g - 0.30F) / 0.60F);
-			float w = clamp01((b - 0.10F) / 0.45F);
-			float nr;
-			float ng;
-			if (t < 0.5F) {
-				float k = t / 0.5F;
-				nr = 0.55F - 0.35F * k;
-				ng = 0.15F + 0.25F * k;
-			} else {
-				float k = (t - 0.5F) / 0.5F;
-				nr = 0.20F + 0.15F * k;
-				ng = 0.40F + 0.50F * k;
-			}
-			r = nr + (1.0F - nr) * w;
-			g = ng + (1.0F - ng) * w;
-			b = 1.0F;
-		}
 		if (buffer == null) {
 			buffer = new BufferBuilder(ALLOCATOR, PIPELINE.getVertexFormatMode(), PIPELINE.getVertexFormat());
 		}
@@ -111,7 +88,7 @@ public final class PowerQuadBatch {
 			if (vertexBuffer != null) {
 				vertexBuffer.close();
 			}
-			vertexBuffer = new MappableRingBuffer(() -> "heropowers void quads", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE, size);
+			vertexBuffer = new MappableRingBuffer(() -> "heropowers quads", GpuBuffer.USAGE_VERTEX | GpuBuffer.USAGE_MAP_WRITE, size);
 		}
 		CommandEncoder encoder = RenderSystem.getDevice().createCommandEncoder();
 		try (GpuBuffer.MappedView view = encoder.mapBuffer(vertexBuffer.currentBuffer().slice(0, built.vertexBuffer().remaining()), false, true)) {
@@ -126,7 +103,7 @@ public final class PowerQuadBatch {
 		GpuBufferSlice transforms = RenderSystem.getDynamicUniforms()
 			.writeTransform(RenderSystem.getModelViewMatrix(), COLOR_MODULATOR, MODEL_OFFSET, TEXTURE_MATRIX);
 		try (RenderPass pass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-			() -> "heropowers void quads", client.getMainRenderTarget().getColorTextureView(), OptionalInt.empty(),
+			() -> "heropowers quads", client.getMainRenderTarget().getColorTextureView(), OptionalInt.empty(),
 			client.getMainRenderTarget().getDepthTextureView(), OptionalDouble.empty())) {
 			pass.setPipeline(PIPELINE);
 			RenderSystem.bindDefaultUniforms(pass);

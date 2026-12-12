@@ -19,11 +19,15 @@ public final class PowerKeys {
 	private static final int KEY_U = 85;
 	private static final int KEY_I = 73;
 	private static final int KEY_O = 79;
+	private static final int KEY_V = 86;
+	private static final int KEY_R = 82;
 
 	public static final KeyMapping GLITCH = key("glitch_teleport", KEY_G);
 	public static final KeyMapping GRAB = key("block_grab", KEY_U);
 	public static final KeyMapping THROW = key("block_throw", KEY_I);
 	public static final KeyMapping DROP = key("block_drop", KEY_O);
+	public static final KeyMapping SUMMON = key("stone_summon", KEY_V);
+	public static final KeyMapping ROPE = key("rope_capture", KEY_R);
 
 	private PowerKeys() {
 	}
