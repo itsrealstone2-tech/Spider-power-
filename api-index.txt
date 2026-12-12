@@ -1,0 +1,55 @@
+minecraft jars found:
+  /home/runner/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-clientonly/1.21.11-loom.mappings.1_21_11.layered+hash.253056520-v2/minecraft-clientonly-1.21.11-loom.mappings.1_21_11.layered+hash.253056520-v2.jar
+  /home/runner/.gradle/caches/fabric-loom/minecraftMaven/net/minecraft/minecraft-common/1.21.11-loom.mappings.1_21_11.layered+hash.253056520-v2/minecraft-common-1.21.11-loom.mappings.1_21_11.layered+hash.253056520-v2.jar
+  /home/runner/work/Spider-power-/Spider-power-/.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-clientOnly-630a80a23b/1.21.11-loom.mappings.1_21_11.layered+hash.253056520-v2/minecraft-clientOnly-630a80a23b-1.21.11-loom.mappings.1_21_11.layered+hash.253056520-v2.jar
+  /home/runner/work/Spider-power-/Spider-power-/.gradle/loom-cache/minecraftMaven/net/minecraft/minecraft-common-630a80a23b/1.21.11-loom.mappings.1_21_11.layered+hash.253056520-v2/minecraft-common-630a80a23b-1.21.11-loom.mappings.1_21_11.layered+hash.253056520-v2.jar
+
+classes mentioning avatar / skin / model / hand:
+com/mojang/realmsclient/dto/PlayerInfo.class
+net/minecraft/client/entity/ClientAvatarEntity.class
+net/minecraft/client/entity/ClientAvatarState.class
+net/minecraft/client/gui/components/PlayerSkinWidget.class
+net/minecraft/client/gui/render/pip/GuiSkinRenderer.class
+net/minecraft/client/gui/render/state/pip/GuiSkinRenderState.class
+net/minecraft/client/gui/screens/options/SkinCustomizationScreen.class
+net/minecraft/client/gui/screens/reporting/SkinReportScreen.class
+net/minecraft/client/model/player/PlayerModel.class
+net/minecraft/client/multiplayer/PlayerInfo.class
+net/minecraft/client/multiplayer/chat/report/SkinReport$Builder.class
+net/minecraft/client/multiplayer/chat/report/SkinReport.class
+net/minecraft/client/renderer/ItemInHandRenderer$1.class
+net/minecraft/client/renderer/ItemInHandRenderer$HandRenderSelection.class
+net/minecraft/client/renderer/ItemInHandRenderer.class
+net/minecraft/client/renderer/PlayerSkinRenderCache$1.class
+net/minecraft/client/renderer/PlayerSkinRenderCache$2.class
+net/minecraft/client/renderer/PlayerSkinRenderCache$RenderInfo.class
+net/minecraft/client/renderer/PlayerSkinRenderCache.class
+net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer.class
+net/minecraft/client/renderer/entity/layers/ItemInHandLayer.class
+net/minecraft/client/renderer/entity/layers/PlayerItemInHandLayer.class
+net/minecraft/client/renderer/entity/player/AvatarRenderer.class
+net/minecraft/client/renderer/entity/state/AvatarRenderState.class
+net/minecraft/client/renderer/texture/SkinTextureDownloader.class
+net/minecraft/client/resources/DefaultPlayerSkin.class
+net/minecraft/client/resources/SkinManager$1.class
+net/minecraft/client/resources/SkinManager$2.class
+net/minecraft/client/resources/SkinManager$CacheKey.class
+net/minecraft/client/resources/SkinManager$TextureCache.class
+net/minecraft/client/resources/SkinManager.class
+net/minecraft/core/ClientAsset$DownloadedTexture.class
+net/minecraft/core/ClientAsset$ResourceTexture.class
+net/minecraft/core/ClientAsset$Texture.class
+net/minecraft/core/ClientAsset.class
+net/minecraft/network/protocol/game/ClientboundPlayerInfoRemovePacket.class
+net/minecraft/network/protocol/game/ClientboundPlayerInfoUpdatePacket$Action$Reader.class
+net/minecraft/network/protocol/game/ClientboundPlayerInfoUpdatePacket$Action$Writer.class
+net/minecraft/network/protocol/game/ClientboundPlayerInfoUpdatePacket$Action.class
+net/minecraft/network/protocol/game/ClientboundPlayerInfoUpdatePacket$Entry.class
+net/minecraft/network/protocol/game/ClientboundPlayerInfoUpdatePacket$EntryBuilder.class
+net/minecraft/network/protocol/game/ClientboundPlayerInfoUpdatePacket.class
+net/minecraft/world/entity/Avatar.class
+net/minecraft/world/entity/HumanoidArm.class
+net/minecraft/world/entity/player/PlayerModelPart.class
+net/minecraft/world/entity/player/PlayerModelType.class
+net/minecraft/world/entity/player/PlayerSkin$Patch.class
+net/minecraft/world/entity/player/PlayerSkin.class

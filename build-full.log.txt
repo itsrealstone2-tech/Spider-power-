@@ -1,0 +1,68 @@
+=== build-full.log: compiler errors ===
+
+=== build-full.log: last 80 lines ===
+Starting a Gradle Daemon (subsequent builds will be faster)
+Calculating task graph as no cached configuration is available for tasks: build
+
+> Configure project :
+Fabric Loom: 1.19.7
+
+Cannot remap modifiers because it does not exist in any of the targets [] or their parents.
+
+> Task :generatePowerAssets
+power assets written
+
+> Task :processClientResources
+> Task :processTestResources NO-SOURCE
+> Task :validateAccessWidener NO-SOURCE
+> Task :processIncludeJars
+
+> Task :generateSuitSkins
+wrote /home/runner/work/Spider-power-/Spider-power-/src/main/resources/assets/spiderultimate/textures/entity/suit/classic.png
+wrote /home/runner/work/Spider-power-/Spider-power-/src/main/resources/assets/spiderultimate/textures/entity/suit/classic_slim.png
+wrote /home/runner/work/Spider-power-/Spider-power-/src/main/resources/assets/spiderultimate/textures/entity/suit/stealth.png
+wrote /home/runner/work/Spider-power-/Spider-power-/src/main/resources/assets/spiderultimate/textures/entity/suit/stealth_slim.png
+blanked /home/runner/work/Spider-power-/Spider-power-/src/main/resources/assets/spiderultimate/textures/entity/equipment/humanoid/spider_suit.png
+blanked /home/runner/work/Spider-power-/Spider-power-/src/main/resources/assets/spiderultimate/textures/entity/equipment/humanoid_leggings/spider_suit.png
+blanked /home/runner/work/Spider-power-/Spider-power-/src/main/resources/assets/spiderultimate/textures/entity/equipment/humanoid/spider_suit_stealth.png
+blanked /home/runner/work/Spider-power-/Spider-power-/src/main/resources/assets/spiderultimate/textures/entity/equipment/humanoid_leggings/spider_suit_stealth.png
+
+> Task :sourcesJar
+> Task :processResources
+
+> Task :compileJava
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :classes
+> Task :remapSourcesJar
+> Task :compileClientJava
+> Task :clientClasses
+> Task :powersDevJar
+> Task :compileTestJava NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test NO-SOURCE
+> Task :check UP-TO-DATE
+> Task :jar
+> Task :remapPowersJar
+> Task :remapJar
+> Task :assemble
+> Task :build
+
+> Task :apiDumpPowers
+6646 /tmp/ci/api-powers.txt
+
+> Task :apiDump
+ 19144 /tmp/ci/api-hand.txt
+  4017 /tmp/ci/api-index.txt
+  6646 /tmp/ci/api-powers.txt
+ 51286 /tmp/ci/api-render.txt
+ 30320 /tmp/ci/api-skin.txt
+111413 total
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/full-1797094405305.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Spider-power-/Spider-power-/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 49s
+15 actionable tasks: 15 executed
+Configuration cache entry stored.
