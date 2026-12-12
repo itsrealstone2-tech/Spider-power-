@@ -2,6 +2,7 @@
 """Texture and language file of the Hero Powers mod (assets/heropowers).
 
 Standard library only. It writes its own files and does not touch the Spider Ultimate assets.
+Palette: deep electric blue, vibrant dimensional purple, bright cyan highlights, white accents.
 """
 import json
 import os
@@ -34,33 +35,46 @@ def write_png(path, width, height, pixels):
 
 
 CLEAR = (0, 0, 0, 0)
-OUTLINE = (58, 18, 0, 255)
-DARK = (176, 64, 0, 255)
-MID = (255, 122, 16, 255)
-LIGHT = (255, 176, 56, 255)
-HOT = (255, 226, 140, 255)
-SHAFT = (150, 56, 0, 255)
-SHAFT_LIGHT = (214, 96, 8, 255)
+OUTLINE = (22, 10, 84, 255)
+DEEP_BLUE = (30, 60, 205, 255)
+BLUE = (52, 112, 255, 255)
+PURPLE = (138, 66, 236, 255)
+PURPLE_DARK = (92, 40, 180, 255)
+CYAN = (96, 232, 255, 255)
+WHITE = (240, 250, 255, 255)
 
 
 def void_trident():
-    """A trident in the classic diagonal item pose: handle bottom left, three prongs top right. Orange."""
+    """A trident in the classic diagonal item pose: handle bottom left, three prongs top right."""
     px = [[CLEAR for _ in range(16)] for _ in range(16)]
 
     def put(x, y, c):
         if 0 <= x < 16 and 0 <= y < 16:
             px[y][x] = c
 
+    # shaft: deep blue with cyan highlights
     for i in range(0, 10):
-        put(2 + i, 13 - i, SHAFT_LIGHT if i % 2 == 0 else SHAFT)
-    put(1, 14, DARK)
+        c = DEEP_BLUE if i % 2 == 0 else BLUE
+        if i in (3, 7):
+            c = CYAN
+        put(2 + i, 13 - i, c)
+    put(1, 14, PURPLE_DARK)
+    put(0, 15, PURPLE)
+    # crossbar (purple, bright centre)
     for k in range(-3, 4):
-        put(11 + k, 4 + k, DARK if abs(k) == 3 else MID)
-    for j in range(1, 5):
-        put(11 + j, 4 - j, LIGHT)
-    put(15, 0, HOT)
-    put(9, 0, HOT)
-    put(15, 6, HOT)
+        put(11 + k, 4 + k, PURPLE_DARK if abs(k) == 3 else PURPLE)
+    put(11, 4, CYAN)
+    put(10, 5, BLUE)
+    put(12, 3, BLUE)
+    # centre prong
+    for j in range(1, 4):
+        put(11 + j, 4 - j, BLUE if j % 2 else CYAN)
+    put(15, 0, WHITE)
+    # side prongs
+    put(8, 1, BLUE)
+    put(9, 0, WHITE)
+    put(14, 7, BLUE)
+    put(15, 6, WHITE)
 
     src = [row[:] for row in px]
     for y in range(16):
@@ -83,6 +97,7 @@ LANG = {
     "key.spiderultimate.block_throw": "Block Carry: Throw Block",
     "key.spiderultimate.block_drop": "Block Carry: Drop Blocks",
     "spiderultimate.powers.no_server": "The server does not have this mod",
+    "spiderultimate.powers.need_trident": "Hold the Void Trident in your main hand",
     "spiderultimate.powers.glitch.cooldown": "Glitch is recharging",
     "spiderultimate.powers.glitch.no_target": "No safe spot in range",
     "spiderultimate.powers.carry.count": "Carrying %s / %s blocks",

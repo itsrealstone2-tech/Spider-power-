@@ -15,7 +15,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -42,15 +41,18 @@ import java.util.Optional;
 import java.util.UUID;
 
 /**
- * Block Carry. The player grabs the block he looks at (key U). Grabbed blocks float in a circle around the player,
- * equally spaced, with a blue glow (key I throws the front block at what he aims at, key O lets all go).
+ * Block Carry. With the Void Trident in the main hand the player grabs the block he looks at (key U). Grabbed blocks
+ * float in a circle around the player, equally spaced, with a blue-violet outline glow (key I throws the front block at
+ * what he aims at, key O lets all go). When the Void Trident is no longer held in the main hand, every orbiting block
+ * is released (it turns back into an item) and flying blocks end.
  * Everything is decided on the server: which block is grabbed and removed, the orbit, the throw, the hit and the
  * damage. The clients only see vanilla block display entities and particles. A grabbed block exists once: it is
  * removed from the world when it becomes an orbiting block, and it comes back as an item when it is dropped or when
  * the player dies or leaves. A thrown block breaks on impact (no item), so nothing can be duplicated.
  */
 public final class BlockCarry {
-	private static final int BLUE = 0x55AAFF;
+	/** Outline glow colour of the carried blocks: blue-violet. */
+	private static final int GLOW = 0x6F5BFF;
 
 	private static final Map<UUID, State> STATES = new HashMap<>();
 	private static final List<Flight> FLIGHTS = new ArrayList<>();
@@ -132,7 +134,7 @@ public final class BlockCarry {
 	// ---------------------------------------------------------------------------------------------- grab
 
 	private static void grab(ServerPlayer player) {
-		if (!usable(player)) {
+		if (!usable(player) || TridentGate.deny(player)) {
 			return;
 		}
 		ServerLevel level = (ServerLevel) player.level();
@@ -170,7 +172,7 @@ public final class BlockCarry {
 		Block block = state.getBlock();
 		Vec3 center = Vec3.atCenterOf(pos);
 		Display display = DisplayEntities.spawnBlock(level, center, BuiltInRegistries.BLOCK.getKey(block).toString(),
-			cfg.blockScale, cfg.blueOutline, BLUE);
+			cfg.blockScale, cfg.blueOutline, GLOW);
 		if (display == null) {
 			return;
 		}
@@ -178,6 +180,7 @@ public final class BlockCarry {
 		level.setBlock(pos, Blocks.AIR.defaultBlockState(), 3);
 		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, state), center.x, center.y, center.z,
 			18, 0.3, 0.3, 0.3, 0.1);
+		PowerFx.palette(level, center.x, center.y, center.z, 9, 0.35);
 		level.playSound(null, center.x, center.y, center.z, state.getSoundType().getBreakSound(), SoundSource.BLOCKS, 0.8F, 0.9F);
 		if (st == null) {
 			st = new State(player, level);
@@ -208,7 +211,7 @@ public final class BlockCarry {
 	}
 
 	private static void throwBlock(ServerPlayer player) {
-		if (!usable(player)) {
+		if (!usable(player) || TridentGate.deny(player)) {
 			return;
 		}
 		ServerLevel level = (ServerLevel) player.level();
@@ -288,7 +291,8 @@ public final class BlockCarry {
 	/** Moves a flying block one tick. Returns false when the flight is over. */
 	private static boolean flightStep(Flight f, PowersConfig.Carry cfg) {
 		ServerLevel level = f.level;
-		if (f.orb.display.isRemoved() || f.owner.isRemoved()) {
+		if (f.orb.display.isRemoved() || f.owner.isRemoved() || !TridentGate.holds(f.owner)) {
+			// the owner is gone or put the Void Trident away: the block does not fly on by itself
 			endFlightWithDrop(f);
 			return false;
 		}
@@ -340,7 +344,7 @@ public final class BlockCarry {
 		f.orb.pos = to;
 		f.orb.display.setPos(to.x, to.y, to.z);
 		level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, to.x, to.y, to.z, 1, 0.05, 0.05, 0.05, 0.0);
-		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, to.x, to.y, to.z, 1, 0.1, 0.1, 0.1, 0.0);
+		PowerFx.palette(level, to.x, to.y, to.z, 3, 0.1);
 		if (f.traveled > cfg.throwRange) {
 			impact(f, null, to);
 			return false;
@@ -348,13 +352,14 @@ public final class BlockCarry {
 		return true;
 	}
 
-	/** Blue burst where a thrown block ends. The block breaks, it does not drop. */
+	/** Blue-purple burst where a thrown block ends. The block breaks, it does not drop. */
 	private static void impact(Flight f, LivingEntity victim, Vec3 at) {
 		ServerLevel level = f.level;
 		PowersConfig.Carry cfg = PowersConfig.get().carry;
-		level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y, at.z, 36, 0.35, 0.35, 0.35, 0.15);
-		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 28, 0.4, 0.4, 0.4, 0.5);
-		level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 14, 0.3, 0.3, 0.3, 0.25);
+		level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, at.x, at.y, at.z, 24, 0.35, 0.35, 0.35, 0.15);
+		level.sendParticles(ParticleTypes.ELECTRIC_SPARK, at.x, at.y, at.z, 24, 0.4, 0.4, 0.4, 0.5);
+		PowerFx.palette(level, at.x, at.y, at.z, 24, 0.4);
+		level.sendParticles(ParticleTypes.END_ROD, at.x, at.y, at.z, 10, 0.3, 0.3, 0.3, 0.25);
 		level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, f.orb.block.defaultBlockState()),
 			at.x, at.y, at.z, 24, 0.3, 0.3, 0.3, 0.2);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.0F, 1.3F);
@@ -383,6 +388,9 @@ public final class BlockCarry {
 	// ---------------------------------------------------------------------------------------------- drop / release
 
 	private static void drop(ServerPlayer player) {
+		if (TridentGate.deny(player)) {
+			return;
+		}
 		State st = STATES.get(player.getUUID());
 		if (st == null || st.orbs.isEmpty()) {
 			player.displayClientMessage(Component.translatable("spiderultimate.powers.carry.empty"), true);
@@ -441,6 +449,15 @@ public final class BlockCarry {
 			ServerPlayer p = st.player;
 			if (p.isRemoved() || !p.isAlive() || p.isSpectator() || p.level() != st.level) {
 				releaseState(st);
+				finished.add(entry.getKey());
+				continue;
+			}
+			if (!TridentGate.holds(p)) {
+				// the Void Trident is not in the main hand any more: the blocks are let go at once
+				if (!st.orbs.isEmpty()) {
+					releaseState(st);
+					p.displayClientMessage(Component.translatable("spiderultimate.powers.carry.dropped"), true);
+				}
 				finished.add(entry.getKey());
 				continue;
 			}
@@ -504,14 +521,12 @@ public final class BlockCarry {
 			orb.pos = orb.age < 10 ? orb.pos.add(slot.subtract(orb.pos).scale(0.3)) : slot;
 			orb.age++;
 			orb.display.setPos(orb.pos.x, orb.pos.y, orb.pos.z);
-			if ((tick + i) % 4 == 0) {
-				level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, orb.pos.x, orb.pos.y, orb.pos.z, 1, 0.08, 0.08, 0.08, 0.0);
+			if ((tick + i) % 6 == 0) {
+				PowerFx.palette(level, orb.pos.x, orb.pos.y, orb.pos.z, 3, 0.25);
 			}
 			if ((tick + i * 3) % 14 == 0) {
 				level.sendParticles(ParticleTypes.ELECTRIC_SPARK, orb.pos.x, orb.pos.y, orb.pos.z, 2, 0.2, 0.2, 0.2, 0.0);
 			}
 		}
-		// keep Mth referenced for a possible future tweak of the bob height
-		Mth.clamp(0, 0, 1);
 	}
 }
