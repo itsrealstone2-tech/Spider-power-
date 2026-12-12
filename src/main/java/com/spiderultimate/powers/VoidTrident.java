@@ -44,16 +44,17 @@ import java.util.UUID;
 /**
  * The Void Trident and its Black Hole, all decided on the server.
  * <p>
- * Throw: the trident leaves the player's hand (the item is taken from the hand, exactly one exists at any time) and
- * flies in a straight line to the point that was aimed at (a mob or a block), then drops straight down to the ground
- * if that point was not on the ground. It lands at a fixed centre. From the moment it lands the Void area is active
- * for exactly {@code durationTicks} server ticks (200 = 10 seconds). During that time every affected mob inside the
- * radius (plus a small range outside it) is pulled to the centre, cannot walk out, and is absorbed when it reaches
- * the centre. The caster is never affected. Then the area collapses with an outward burst, and the trident flies back
- * to the caster (or drops as an item if the caster is gone).
+ * Throw (right click with the Void Trident in the main hand): the trident leaves the player's hand (the item is taken
+ * from the hand, exactly one exists at any time) and flies in a straight line to the point that was aimed at (a mob or
+ * a block), then drops straight down to the ground if that point was not on the ground. It lands at a fixed centre.
+ * From the moment it lands the Void area is active for exactly {@code durationTicks} server ticks (200 = 10 seconds).
+ * During that time every affected mob inside the radius (plus a small range outside it) is pulled to the centre,
+ * cannot walk out, and is absorbed when it reaches the centre. The caster is never affected. Then the area collapses
+ * with an outward burst, and the trident flies back to the caster (or drops as an item if the caster is gone).
  */
 public final class VoidTrident {
-	private static final int ORANGE = 0xFF7A10;
+	/** Glow colour of the flying trident: blue-violet. */
+	private static final int GLOW = 0x7A5CFF;
 	private static final double SCALE = 1.5;
 	/** Distance from the middle of the item picture to the tip of the trident, in blocks. */
 	private static final double TIP = 1.0;
@@ -115,9 +116,12 @@ public final class VoidTrident {
 
 	// ---------------------------------------------------------------------------------------------- throw
 
-	/** Returns true when the trident was thrown. */
+	/** Returns true when the trident was thrown. Only works with the Void Trident in the main hand. */
 	public static boolean tryThrow(ServerPlayer player, InteractionHand hand) {
 		if (!player.isAlive() || player.isSpectator() || !(player.level() instanceof ServerLevel level)) {
+			return false;
+		}
+		if (hand != InteractionHand.MAIN_HAND || TridentGate.deny(player)) {
 			return false;
 		}
 		UUID id = player.getUUID();
@@ -234,7 +238,7 @@ public final class VoidTrident {
 	private static Display spawnPlane(ServerLevel level, Vec3 at, Vec3 dir, boolean rolled) {
 		return DisplayEntities.spawn(level, "item_display", at,
 			"item:{id:\"heropowers:void_trident\",count:1},item_display:\"none\"",
-			orientation(dir, rolled), true, ORANGE, 1);
+			orientation(dir, rolled), true, GLOW, 1);
 	}
 
 	private static void reorient(Session s) {
@@ -294,8 +298,8 @@ public final class VoidTrident {
 	private static void trail(ServerLevel level, Vec3 from, Vec3 to) {
 		for (int i = 0; i < 3; i++) {
 			Vec3 p = from.add(to.subtract(from).scale(i / 3.0));
-			level.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0.0);
-			level.sendParticles(ParticleTypes.SMALL_FLAME, p.x, p.y, p.z, 2, 0.12, 0.12, 0.12, 0.01);
+			level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, p.x, p.y, p.z, 1, 0.05, 0.05, 0.05, 0.0);
+			PowerFx.palette(level, p.x, p.y, p.z, 3, 0.1);
 		}
 	}
 
@@ -337,10 +341,11 @@ public final class VoidTrident {
 		ServerLevel level = s.level;
 		for (int i = 0; i < 36; i++) {
 			double a = Math.PI * 2.0 * i / 36.0;
-			level.sendParticles(ParticleTypes.FLAME, c.x + Math.cos(a) * 0.6, c.y + 0.2, c.z + Math.sin(a) * 0.6,
+			level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, c.x + Math.cos(a) * 0.6, c.y + 0.2, c.z + Math.sin(a) * 0.6,
 				0, Math.cos(a), 0.05, Math.sin(a), 0.55);
 		}
-		level.sendParticles(ParticleTypes.LAVA, c.x, c.y + 0.3, c.z, 14, 0.5, 0.2, 0.5, 0.0);
+		PowerFx.palette(level, c.x, c.y + 0.4, c.z, 24, 0.6);
+		level.sendParticles(ParticleTypes.REVERSE_PORTAL, c.x, c.y + 0.3, c.z, 14, 0.5, 0.2, 0.5, 0.0);
 		level.sendParticles(ParticleTypes.SQUID_INK, c.x, c.y + 1.0, c.z, 20, 0.6, 0.6, 0.6, 0.05);
 		level.playSound(null, c.x, c.y, c.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.6F, 0.4F);
 		level.playSound(null, c.x, c.y, c.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.2F, 0.6F);
@@ -390,7 +395,7 @@ public final class VoidTrident {
 		// the trident hovers above the centre and bobs gently
 		place(s, c.add(0.0, HOVER + Math.sin(s.age * 0.12) * 0.1, 0.0));
 		if (s.age % 3 == 0) {
-			level.sendParticles(ParticleTypes.FLAME, c.x, c.y + HOVER, c.z, 2, 0.15, 0.4, 0.15, 0.01);
+			level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, c.x, c.y + HOVER, c.z, 2, 0.15, 0.4, 0.15, 0.01);
 		}
 		if (s.age % 10 == 0) {
 			notifyNearby(s, cfg);
@@ -461,10 +466,10 @@ public final class VoidTrident {
 	private static void absorb(Session s, LivingEntity e, PowersConfig.VoidCfg cfg) {
 		ServerLevel level = s.level;
 		Vec3 at = e.position().add(0.0, e.getBbHeight() * 0.5, 0.0);
-		level.sendParticles(ParticleTypes.PORTAL, at.x, at.y, at.z, 26, 0.3, 0.5, 0.3, 0.9);
+		level.sendParticles(ParticleTypes.PORTAL, at.x, at.y, at.z, 20, 0.3, 0.5, 0.3, 0.9);
 		level.sendParticles(ParticleTypes.REVERSE_PORTAL, at.x, at.y, at.z, 14, 0.3, 0.5, 0.3, 0.3);
-		level.sendParticles(ParticleTypes.SQUID_INK, at.x, at.y, at.z, 10, 0.3, 0.5, 0.3, 0.08);
-		level.sendParticles(ParticleTypes.FLAME, at.x, at.y, at.z, 10, 0.3, 0.4, 0.3, 0.15);
+		level.sendParticles(ParticleTypes.SQUID_INK, at.x, at.y, at.z, 8, 0.3, 0.5, 0.3, 0.08);
+		PowerFx.palette(level, at.x, at.y, at.z, 9, 0.35);
 		level.playSound(null, at.x, at.y, at.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.HOSTILE, 0.7F, 0.5F);
 		e.hurtServer(level, level.damageSources().playerAttack(s.owner), (float) cfg.absorbDamage);
 		s.captured.remove(e.getUUID());
@@ -476,7 +481,7 @@ public final class VoidTrident {
 		Vec3 c = s.center;
 		for (int i = 0; i < 40; i++) {
 			double a = Math.PI * 2.0 * i / 40.0;
-			level.sendParticles(ParticleTypes.FLAME, c.x + Math.cos(a), c.y + 0.4, c.z + Math.sin(a),
+			level.sendParticles(ParticleTypes.SOUL_FIRE_FLAME, c.x + Math.cos(a), c.y + 0.4, c.z + Math.sin(a),
 				0, Math.cos(a), 0.08, Math.sin(a), 0.9);
 			if (i % 2 == 0) {
 				level.sendParticles(ParticleTypes.SQUID_INK, c.x + Math.cos(a), c.y + 0.6, c.z + Math.sin(a),
@@ -485,6 +490,7 @@ public final class VoidTrident {
 		}
 		level.sendParticles(ParticleTypes.EXPLOSION_EMITTER, c.x, c.y + 3.2, c.z, 1, 0.0, 0.0, 0.0, 0.0);
 		level.sendParticles(ParticleTypes.END_ROD, c.x, c.y + 3.2, c.z, 40, 0.3, 0.3, 0.3, 0.6);
+		PowerFx.palette(level, c.x, c.y + 3.0, c.z, 30, 1.2);
 		level.playSound(null, c.x, c.y, c.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 2.0F, 0.3F);
 		level.playSound(null, c.x, c.y, c.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.5F, 0.5F);
 		double reach = cfg.radius + cfg.pullRangeExtra;
