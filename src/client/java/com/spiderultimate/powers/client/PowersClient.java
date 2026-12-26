@@ -33,6 +33,7 @@ public class PowersClient implements ClientModInitializer {
 		});
 		VoidRender.init();
 		RopeRender.init();
+		HeldFx.init();
 		ClientTickEvents.END_CLIENT_TICK.register(PowersClient::tick);
 	}
 
