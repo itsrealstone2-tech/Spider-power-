@@ -58,8 +58,8 @@ public final class VoidTrident {
 	/** Glow colour of the flying trident: orange. */
 	private static final int GLOW = 0xFF7A10;
 	private static final double SCALE = 1.5;
-	/** Distance from the middle of the model to its top tip, in blocks (11 model units at scale 1.5). */
-	private static final double TIP = 1.03;
+	/** Distance from the middle of the model to its top tip, in blocks (11.25 model units at scale 1.5). */
+	private static final double TIP = 1.055;
 	/** Height of the middle of the hovering trident above the ground. */
 	private static final double HOVER = 1.3;
 	private static final int MAX_ABSORBS_PER_TICK = 6;
@@ -93,6 +93,8 @@ public final class VoidTrident {
 		Vec3 center;
 		long endTick;
 		int age;
+		/** Slow turn of the trident around its own length, in radians (grows while it flies and hovers). */
+		float spin;
 
 		Session(ServerPlayer owner, ServerLevel level, ItemStack stack, int id, Display plane) {
 			this.owner = owner;
@@ -219,7 +221,7 @@ public final class VoidTrident {
 	/**
 	 * Where the head of the trident points while it moves: up, leaning 30 degrees into the horizontal direction of
 	 * the flight. Straight up when there is no horizontal movement. This keeps the head up and the shaft down and
-	 * changes smoothly, without any spinning.
+	 * changes smoothly, the head never tumbles.
 	 */
 	private static Vec3 tipDir(Vec3 dir) {
 		Vec3 h = new Vec3(dir.x, 0.0, dir.z);
@@ -230,14 +232,17 @@ public final class VoidTrident {
 		return new Vec3(n.x * 0.5, 0.866, n.z * 0.5);
 	}
 
-	/** SNBT transformation that turns the model (authored with its head to the upper right) so that its head points along tipDir. */
-	private static String orientation(Vec3 dir) {
+	/**
+	 * SNBT transformation that turns the model (authored with its head to the upper right) so that its head points
+	 * along tipDir, turned by {@code spin} radians around its own length.
+	 */
+	private static String orientation(Vec3 dir, float spin) {
 		Vector3f from = new Vector3f(1.0F, 1.0F, 0.0F).normalize();
 		Vec3 t = tipDir(dir);
 		Vector3f to = new Vector3f((float) t.x, (float) t.y, (float) t.z).normalize();
 		Quaternionf q = new Quaternionf().rotationTo(from, to);
 		// a little roll so the broad side of the prongs is not edge-on for the thrower
-		q = new Quaternionf().fromAxisAngleRad(to, 0.7F).mul(q);
+		q = new Quaternionf().fromAxisAngleRad(to, 0.7F + spin).mul(q);
 		return DisplayEntities.transform(SCALE, q.x, q.y, q.z, q.w, 0.0, 0.0, 0.0);
 	}
 
@@ -245,11 +250,13 @@ public final class VoidTrident {
 	private static Display spawnModel(ServerLevel level, Vec3 at, Vec3 dir) {
 		return DisplayEntities.spawn(level, "item_display", at,
 			"item:{id:\"heropowers:void_trident\",count:1},item_display:\"none\"",
-			orientation(dir), true, GLOW, 1);
+			orientation(dir, 0.0F), true, GLOW, 1);
 	}
 
-	private static void reorient(Session s) {
-		DisplayEntities.run(s.level, "data merge entity " + s.plane.getUUID() + " {" + orientation(s.dir) + "}");
+	/** Turns the display to the current direction and spin; the client glides there over {@code ticks} ticks. */
+	private static void reorient(Session s, int ticks) {
+		DisplayEntities.run(s.level, "data merge entity " + s.plane.getUUID() + " {" + orientation(s.dir, s.spin)
+			+ ",start_interpolation:0,interpolation_duration:" + ticks + "}");
 	}
 
 	private static void place(Session s, Vec3 middle) {
@@ -297,11 +304,22 @@ public final class VoidTrident {
 		return true;
 	}
 
-	/** A thin orange trail: two orange/gold dust points per tick. */
+	/**
+	 * A thin glowing trail, two dust points per tick: orange at the front and purple behind it, gold in between on
+	 * every second tick, and a cyan spark now and then.
+	 */
 	private static void trail(ServerLevel level, Vec3 from, Vec3 to) {
-		PowerFx.dust(level, to.x, to.y, to.z, PowerFx.ORANGE, 1.2F, 1, 0.05);
 		Vec3 mid = from.add(to.subtract(from).scale(0.5));
-		PowerFx.dust(level, mid.x, mid.y, mid.z, PowerFx.GOLD, 1.0F, 1, 0.05);
+		if ((tick & 1L) == 0L) {
+			PowerFx.dust(level, to.x, to.y, to.z, PowerFx.ORANGE, 1.2F, 1, 0.04);
+			PowerFx.dust(level, mid.x, mid.y, mid.z, PowerFx.PURPLE, 0.9F, 1, 0.05);
+		} else {
+			PowerFx.dust(level, to.x, to.y, to.z, PowerFx.GOLD, 1.0F, 1, 0.04);
+			PowerFx.dust(level, mid.x, mid.y, mid.z, PowerFx.ORANGE, 1.0F, 1, 0.05);
+		}
+		if (tick % 8L == 0L) {
+			PowerFx.dust(level, to.x, to.y, to.z, PowerFx.CYAN, 0.8F, 1, 0.12);
+		}
 	}
 
 	private static void flightStep(Session s, PowersConfig.VoidCfg cfg) {
@@ -313,6 +331,12 @@ public final class VoidTrident {
 		trail(s.level, s.tip, next);
 		s.tip = next;
 		place(s, next.subtract(tipDir(s.dir).scale(TIP)));
+		// a slow turn around its own length while it flies (the client glides between the updates)
+		s.age++;
+		if (s.age % 2 == 0) {
+			s.spin += 0.2F;
+			reorient(s, 2);
+		}
 		if (arrived) {
 			s.seg++;
 			if (s.seg >= s.path.size()) {
@@ -321,7 +345,7 @@ public final class VoidTrident {
 				Vec3 turn = s.path.get(s.seg).subtract(s.tip);
 				if (turn.lengthSqr() > 1.0E-6) {
 					s.dir = turn.normalize();
-					reorient(s);
+					reorient(s, 4);
 				}
 			}
 		}
@@ -336,12 +360,14 @@ public final class VoidTrident {
 		Vec3 c = s.center;
 		// no horizontal part: the head points straight up while the trident hovers over the centre
 		s.dir = new Vec3(0.0, -1.0, 0.0);
-		reorient(s);
+		reorient(s, 5);
 		DisplayEntities.setTeleportDuration(s.level, s.plane, 3);
 		place(s, c.add(0.0, HOVER, 0.0));
 		ServerLevel level = s.level;
-		// the ground circle is drawn on the clients; a few orange points and one sound are enough here
+		// the ground circle and the shockwave are drawn on the clients; a few points and two sounds are enough here
 		PowerFx.palette(level, c.x, c.y + 0.4, c.z, 6, 0.6);
+		PowerFx.ring(level, c.x, c.y + 0.15, c.z, 1.6, 12, PowerFx.ORANGE, 1.0F);
+		PowerFx.ring(level, c.x, c.y + 0.15, c.z, 2.6, 10, PowerFx.PURPLE, 0.9F);
 		level.playSound(null, c.x, c.y, c.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 1.6F, 0.4F);
 		level.playSound(null, c.x, c.y, c.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.2F, 0.6F);
 		notifyNearby(s, cfg);
@@ -389,6 +415,11 @@ public final class VoidTrident {
 		Vec3 c = s.center;
 		// the trident hovers above the centre and bobs gently
 		place(s, c.add(0.0, HOVER + Math.sin(s.age * 0.12) * 0.1, 0.0));
+		// the trident turns slowly around its own length, smooth because the client glides between the updates
+		if (s.age % 4 == 0) {
+			s.spin += 0.16F;
+			reorient(s, 4);
+		}
 		if (s.age % 10 == 0) {
 			level.sendParticles(ParticleTypes.FLAME, c.x, c.y + HOVER, c.z, 1, 0.15, 0.4, 0.15, 0.01);
 			notifyNearby(s, cfg);
@@ -470,6 +501,7 @@ public final class VoidTrident {
 		ServerLevel level = s.level;
 		Vec3 c = s.center;
 		PowerFx.palette(level, c.x, c.y + 1.0, c.z, 8, 1.0);
+		PowerFx.ring(level, c.x, c.y + 0.15, c.z, 3.0, 14, PowerFx.PURPLE, 1.0F);
 		level.playSound(null, c.x, c.y, c.z, SoundEvents.ENDERMAN_TELEPORT, SoundSource.PLAYERS, 2.0F, 0.3F);
 		level.playSound(null, c.x, c.y, c.z, SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.PLAYERS, 1.5F, 0.5F);
 		double reach = cfg.radius + cfg.pullRangeExtra;
@@ -507,7 +539,8 @@ public final class VoidTrident {
 		trail(s.level, s.pos, next);
 		if (s.age % 4 == 1) {
 			s.dir = d.scale(1.0 / dist);
-			reorient(s);
+			s.spin += 0.25F;
+			reorient(s, 4);
 		}
 		place(s, next);
 		return true;
