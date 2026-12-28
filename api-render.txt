@@ -1,0 +1,900 @@
+===== com.mojang.blaze3d.vertex.PoseStack
+Compiled from "PoseStack.java"
+public class com.mojang.blaze3d.vertex.PoseStack {
+  private final java.util.List<com.mojang.blaze3d.vertex.PoseStack$Pose> poses;
+    descriptor: Ljava/util/List;
+  private int lastIndex;
+    descriptor: I
+  public com.mojang.blaze3d.vertex.PoseStack();
+    descriptor: ()V
+
+  public void translate(double, double, double);
+    descriptor: (DDD)V
+
+  public void translate(float, float, float);
+    descriptor: (FFF)V
+
+  public void translate(net.minecraft.world.phys.Vec3);
+    descriptor: (Lnet/minecraft/world/phys/Vec3;)V
+
+  public void scale(float, float, float);
+    descriptor: (FFF)V
+
+  public void mulPose(org.joml.Quaternionfc);
+    descriptor: (Lorg/joml/Quaternionfc;)V
+
+  public void rotateAround(org.joml.Quaternionfc, float, float, float);
+    descriptor: (Lorg/joml/Quaternionfc;FFF)V
+
+  public void pushPose();
+    descriptor: ()V
+
+  public void popPose();
+    descriptor: ()V
+
+  public com.mojang.blaze3d.vertex.PoseStack$Pose last();
+    descriptor: ()Lcom/mojang/blaze3d/vertex/PoseStack$Pose;
+
+  public boolean isEmpty();
+    descriptor: ()Z
+
+  public void setIdentity();
+    descriptor: ()V
+
+  public void mulPose(org.joml.Matrix4fc);
+    descriptor: (Lorg/joml/Matrix4fc;)V
+}
+
+===== net.minecraft.client.model.HumanoidModel
+Compiled from "HumanoidModel.java"
+public class net.minecraft.client.model.HumanoidModel<T extends net.minecraft.client.renderer.entity.state.HumanoidRenderState> extends net.minecraft.client.model.EntityModel<T> implements net.minecraft.client.model.ArmedModel<T>, net.minecraft.client.model.HeadedModel {
+  public static final net.minecraft.client.model.geom.builders.MeshTransformer BABY_TRANSFORMER;
+    descriptor: Lnet/minecraft/client/model/geom/builders/MeshTransformer;
+  public static final float OVERLAY_SCALE;
+    descriptor: F
+  public static final float HAT_OVERLAY_SCALE;
+    descriptor: F
+  public static final float LEGGINGS_OVERLAY_SCALE;
+    descriptor: F
+  private static final float DUCK_WALK_ROTATION;
+    descriptor: F
+  private static final float SPYGLASS_ARM_ROT_Y;
+    descriptor: F
+  private static final float SPYGLASS_ARM_ROT_X;
+    descriptor: F
+  private static final float SPYGLASS_ARM_CROUCH_ROT_X;
+    descriptor: F
+  private static final float HIGHEST_SHIELD_BLOCKING_ANGLE;
+    descriptor: F
+  private static final float LOWEST_SHIELD_BLOCKING_ANGLE;
+    descriptor: F
+  private static final float HORIZONTAL_SHIELD_MOVEMENT_LIMIT;
+    descriptor: F
+  public static final float TOOT_HORN_XROT_BASE;
+    descriptor: F
+  public static final float TOOT_HORN_YROT_BASE;
+    descriptor: F
+  public final net.minecraft.client.model.geom.ModelPart head;
+    descriptor: Lnet/minecraft/client/model/geom/ModelPart;
+  public final net.minecraft.client.model.geom.ModelPart hat;
+    descriptor: Lnet/minecraft/client/model/geom/ModelPart;
+  public final net.minecraft.client.model.geom.ModelPart body;
+    descriptor: Lnet/minecraft/client/model/geom/ModelPart;
+  public final net.minecraft.client.model.geom.ModelPart rightArm;
+    descriptor: Lnet/minecraft/client/model/geom/ModelPart;
+  public final net.minecraft.client.model.geom.ModelPart leftArm;
+    descriptor: Lnet/minecraft/client/model/geom/ModelPart;
+  public final net.minecraft.client.model.geom.ModelPart rightLeg;
+    descriptor: Lnet/minecraft/client/model/geom/ModelPart;
+  public final net.minecraft.client.model.geom.ModelPart leftLeg;
+    descriptor: Lnet/minecraft/client/model/geom/ModelPart;
+  public net.minecraft.client.model.HumanoidModel(net.minecraft.client.model.geom.ModelPart);
+    descriptor: (Lnet/minecraft/client/model/geom/ModelPart;)V
+
+  public net.minecraft.client.model.HumanoidModel(net.minecraft.client.model.geom.ModelPart, java.util.function.Function<net.minecraft.resources.Identifier, net.minecraft.client.renderer.rendertype.RenderType>);
+    descriptor: (Lnet/minecraft/client/model/geom/ModelPart;Ljava/util/function/Function;)V
+
+  public static net.minecraft.client.model.geom.builders.MeshDefinition createMesh(net.minecraft.client.model.geom.builders.CubeDeformation, float);
+    descriptor: (Lnet/minecraft/client/model/geom/builders/CubeDeformation;F)Lnet/minecraft/client/model/geom/builders/MeshDefinition;
+
+  public static net.minecraft.client.renderer.entity.ArmorModelSet<net.minecraft.client.model.geom.builders.MeshDefinition> createArmorMeshSet(net.minecraft.client.model.geom.builders.CubeDeformation, net.minecraft.client.model.geom.builders.CubeDeformation);
+    descriptor: (Lnet/minecraft/client/model/geom/builders/CubeDeformation;Lnet/minecraft/client/model/geom/builders/CubeDeformation;)Lnet/minecraft/client/renderer/entity/ArmorModelSet;
+
+  protected static net.minecraft.client.renderer.entity.ArmorModelSet<net.minecraft.client.model.geom.builders.MeshDefinition> createArmorMeshSet(java.util.function.Function<net.minecraft.client.model.geom.builders.CubeDeformation, net.minecraft.client.model.geom.builders.MeshDefinition>, net.minecraft.client.model.geom.builders.CubeDeformation, net.minecraft.client.model.geom.builders.CubeDeformation);
+    descriptor: (Ljava/util/function/Function;Lnet/minecraft/client/model/geom/builders/CubeDeformation;Lnet/minecraft/client/model/geom/builders/CubeDeformation;)Lnet/minecraft/client/renderer/entity/ArmorModelSet;
+
+  private static net.minecraft.client.model.geom.builders.MeshDefinition createBaseArmorMesh(net.minecraft.client.model.geom.builders.CubeDeformation);
+    descriptor: (Lnet/minecraft/client/model/geom/builders/CubeDeformation;)Lnet/minecraft/client/model/geom/builders/MeshDefinition;
+
+  public void setupAnim(T);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V
+
+  private void poseRightArm(T);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V
+
+  private void poseLeftArm(T);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V
+
+  private void poseBlockingArm(net.minecraft.client.model.geom.ModelPart, boolean);
+    descriptor: (Lnet/minecraft/client/model/geom/ModelPart;Z)V
+
+  protected void setupAttackAnimation(T);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V
+
+  private float quadraticArmUpdate(float);
+    descriptor: (F)F
+
+  public void setAllVisible(boolean);
+    descriptor: (Z)V
+
+  public void translateToHand(net.minecraft.client.renderer.entity.state.HumanoidRenderState, net.minecraft.world.entity.HumanoidArm, com.mojang.blaze3d.vertex.PoseStack);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;)V
+
+  public net.minecraft.client.model.geom.ModelPart getArm(net.minecraft.world.entity.HumanoidArm);
+    descriptor: (Lnet/minecraft/world/entity/HumanoidArm;)Lnet/minecraft/client/model/geom/ModelPart;
+
+  public net.minecraft.client.model.geom.ModelPart getHead();
+    descriptor: ()Lnet/minecraft/client/model/geom/ModelPart;
+
+  public void setupAnim(java.lang.Object);
+    descriptor: (Ljava/lang/Object;)V
+
+  public void translateToHand(net.minecraft.client.renderer.entity.state.EntityRenderState, net.minecraft.world.entity.HumanoidArm, com.mojang.blaze3d.vertex.PoseStack);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;)V
+
+  static {};
+    descriptor: ()V
+}
+
+===== net.minecraft.client.model.geom.ModelPart
+Compiled from "ModelPart.java"
+public final class net.minecraft.client.model.geom.ModelPart {
+  public static final float DEFAULT_SCALE;
+    descriptor: F
+  public float x;
+    descriptor: F
+  public float y;
+    descriptor: F
+  public float z;
+    descriptor: F
+  public float xRot;
+    descriptor: F
+  public float yRot;
+    descriptor: F
+  public float zRot;
+    descriptor: F
+  public float xScale;
+    descriptor: F
+  public float yScale;
+    descriptor: F
+  public float zScale;
+    descriptor: F
+  public boolean visible;
+    descriptor: Z
+  public boolean skipDraw;
+    descriptor: Z
+  private final java.util.List<net.minecraft.client.model.geom.ModelPart$Cube> cubes;
+    descriptor: Ljava/util/List;
+  private final java.util.Map<java.lang.String, net.minecraft.client.model.geom.ModelPart> children;
+    descriptor: Ljava/util/Map;
+  private net.minecraft.client.model.geom.PartPose initialPose;
+    descriptor: Lnet/minecraft/client/model/geom/PartPose;
+  public net.minecraft.client.model.geom.ModelPart(java.util.List<net.minecraft.client.model.geom.ModelPart$Cube>, java.util.Map<java.lang.String, net.minecraft.client.model.geom.ModelPart>);
+    descriptor: (Ljava/util/List;Ljava/util/Map;)V
+
+  public net.minecraft.client.model.geom.PartPose storePose();
+    descriptor: ()Lnet/minecraft/client/model/geom/PartPose;
+
+  public net.minecraft.client.model.geom.PartPose getInitialPose();
+    descriptor: ()Lnet/minecraft/client/model/geom/PartPose;
+
+  public void setInitialPose(net.minecraft.client.model.geom.PartPose);
+    descriptor: (Lnet/minecraft/client/model/geom/PartPose;)V
+
+  public void resetPose();
+    descriptor: ()V
+
+  public void loadPose(net.minecraft.client.model.geom.PartPose);
+    descriptor: (Lnet/minecraft/client/model/geom/PartPose;)V
+
+  public boolean hasChild(java.lang.String);
+    descriptor: (Ljava/lang/String;)Z
+
+  public net.minecraft.client.model.geom.ModelPart getChild(java.lang.String);
+    descriptor: (Ljava/lang/String;)Lnet/minecraft/client/model/geom/ModelPart;
+
+  public void setPos(float, float, float);
+    descriptor: (FFF)V
+
+  public void setRotation(float, float, float);
+    descriptor: (FFF)V
+
+  public void render(com.mojang.blaze3d.vertex.PoseStack, com.mojang.blaze3d.vertex.VertexConsumer, int, int);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;II)V
+
+  public void render(com.mojang.blaze3d.vertex.PoseStack, com.mojang.blaze3d.vertex.VertexConsumer, int, int, int);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
+
+  public void rotateBy(org.joml.Quaternionf);
+    descriptor: (Lorg/joml/Quaternionf;)V
+
+  public void getExtentsForGui(com.mojang.blaze3d.vertex.PoseStack, java.util.function.Consumer<org.joml.Vector3fc>);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Ljava/util/function/Consumer;)V
+
+  public void visit(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.model.geom.ModelPart$Visitor);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/model/geom/ModelPart$Visitor;)V
+
+  private void visit(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.model.geom.ModelPart$Visitor, java.lang.String);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/model/geom/ModelPart$Visitor;Ljava/lang/String;)V
+
+  public void translateAndRotate(com.mojang.blaze3d.vertex.PoseStack);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;)V
+
+  private void compile(com.mojang.blaze3d.vertex.PoseStack$Pose, com.mojang.blaze3d.vertex.VertexConsumer, int, int, int);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
+
+  public net.minecraft.client.model.geom.ModelPart$Cube getRandomCube(net.minecraft.util.RandomSource);
+    descriptor: (Lnet/minecraft/util/RandomSource;)Lnet/minecraft/client/model/geom/ModelPart$Cube;
+
+  public boolean isEmpty();
+    descriptor: ()Z
+
+  public void offsetPos(org.joml.Vector3f);
+    descriptor: (Lorg/joml/Vector3f;)V
+
+  public void offsetRotation(org.joml.Vector3f);
+    descriptor: (Lorg/joml/Vector3f;)V
+
+  public void offsetScale(org.joml.Vector3f);
+    descriptor: (Lorg/joml/Vector3f;)V
+
+  public java.util.List<net.minecraft.client.model.geom.ModelPart> getAllParts();
+    descriptor: ()Ljava/util/List;
+
+  public java.util.function.Function<java.lang.String, net.minecraft.client.model.geom.ModelPart> createPartLookup();
+    descriptor: ()Ljava/util/function/Function;
+
+  private void addAllChildren(java.util.function.BiConsumer<java.lang.String, net.minecraft.client.model.geom.ModelPart>);
+    descriptor: (Ljava/util/function/BiConsumer;)V
+
+  private static void method_72013(java.util.List, java.lang.String, net.minecraft.client.model.geom.ModelPart);
+    descriptor: (Ljava/util/List;Ljava/lang/String;Lnet/minecraft/client/model/geom/ModelPart;)V
+
+  private static void method_35747(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.model.geom.ModelPart$Visitor, java.lang.String, java.lang.String, net.minecraft.client.model.geom.ModelPart);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/model/geom/ModelPart$Visitor;Ljava/lang/String;Ljava/lang/String;Lnet/minecraft/client/model/geom/ModelPart;)V
+
+  private static void method_72153(java.util.function.Consumer, com.mojang.blaze3d.vertex.PoseStack$Pose, java.lang.String, int, net.minecraft.client.model.geom.ModelPart$Cube);
+    descriptor: (Ljava/util/function/Consumer;Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Ljava/lang/String;ILnet/minecraft/client/model/geom/ModelPart$Cube;)V
+}
+
+===== net.minecraft.client.model.player.PlayerModel
+Compiled from "PlayerModel.java"
+public class net.minecraft.client.model.player.PlayerModel extends net.minecraft.client.model.HumanoidModel<net.minecraft.client.renderer.entity.state.AvatarRenderState> {
+  protected static final java.lang.String LEFT_SLEEVE;
+    descriptor: Ljava/lang/String;
+  protected static final java.lang.String RIGHT_SLEEVE;
+    descriptor: Ljava/lang/String;
+  protected static final java.lang.String LEFT_PANTS;
+    descriptor: Ljava/lang/String;
+  protected static final java.lang.String RIGHT_PANTS;
+    descriptor: Ljava/lang/String;
+  private final java.util.List<net.minecraft.client.model.geom.ModelPart> bodyParts;
+    descriptor: Ljava/util/List;
+  public final net.minecraft.client.model.geom.ModelPart leftSleeve;
+    descriptor: Lnet/minecraft/client/model/geom/ModelPart;
+  public final net.minecraft.client.model.geom.ModelPart rightSleeve;
+    descriptor: Lnet/minecraft/client/model/geom/ModelPart;
+  public final net.minecraft.client.model.geom.ModelPart leftPants;
+    descriptor: Lnet/minecraft/client/model/geom/ModelPart;
+  public final net.minecraft.client.model.geom.ModelPart rightPants;
+    descriptor: Lnet/minecraft/client/model/geom/ModelPart;
+  public final net.minecraft.client.model.geom.ModelPart jacket;
+    descriptor: Lnet/minecraft/client/model/geom/ModelPart;
+  private final boolean slim;
+    descriptor: Z
+  public net.minecraft.client.model.player.PlayerModel(net.minecraft.client.model.geom.ModelPart, boolean);
+    descriptor: (Lnet/minecraft/client/model/geom/ModelPart;Z)V
+
+  public static net.minecraft.client.model.geom.builders.MeshDefinition createMesh(net.minecraft.client.model.geom.builders.CubeDeformation, boolean);
+    descriptor: (Lnet/minecraft/client/model/geom/builders/CubeDeformation;Z)Lnet/minecraft/client/model/geom/builders/MeshDefinition;
+
+  public static net.minecraft.client.renderer.entity.ArmorModelSet<net.minecraft.client.model.geom.builders.MeshDefinition> createArmorMeshSet(net.minecraft.client.model.geom.builders.CubeDeformation, net.minecraft.client.model.geom.builders.CubeDeformation);
+    descriptor: (Lnet/minecraft/client/model/geom/builders/CubeDeformation;Lnet/minecraft/client/model/geom/builders/CubeDeformation;)Lnet/minecraft/client/renderer/entity/ArmorModelSet;
+
+  public void setupAnim(net.minecraft.client.renderer.entity.state.AvatarRenderState);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V
+
+  public void setAllVisible(boolean);
+    descriptor: (Z)V
+
+  public void translateToHand(net.minecraft.client.renderer.entity.state.AvatarRenderState, net.minecraft.world.entity.HumanoidArm, com.mojang.blaze3d.vertex.PoseStack);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;)V
+
+  public net.minecraft.client.model.geom.ModelPart getRandomBodyPart(net.minecraft.util.RandomSource);
+    descriptor: (Lnet/minecraft/util/RandomSource;)Lnet/minecraft/client/model/geom/ModelPart;
+
+  public void setupAnim(net.minecraft.client.renderer.entity.state.HumanoidRenderState);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V
+
+  public void translateToHand(net.minecraft.client.renderer.entity.state.EntityRenderState, net.minecraft.world.entity.HumanoidArm, com.mojang.blaze3d.vertex.PoseStack);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lnet/minecraft/world/entity/HumanoidArm;Lcom/mojang/blaze3d/vertex/PoseStack;)V
+
+  public void setupAnim(java.lang.Object);
+    descriptor: (Ljava/lang/Object;)V
+
+  private static net.minecraft.client.model.geom.builders.MeshDefinition method_72858(net.minecraft.client.model.geom.builders.MeshDefinition);
+    descriptor: (Lnet/minecraft/client/model/geom/builders/MeshDefinition;)Lnet/minecraft/client/model/geom/builders/MeshDefinition;
+}
+
+===== net.minecraft.client.renderer.entity.EntityRenderDispatcher
+Compiled from "EntityRenderDispatcher.java"
+public class net.minecraft.client.renderer.entity.EntityRenderDispatcher implements net.minecraft.server.packs.resources.ResourceManagerReloadListener {
+  private java.util.Map<net.minecraft.world.entity.EntityType<?>, net.minecraft.client.renderer.entity.EntityRenderer<?, ?>> renderers;
+    descriptor: Ljava/util/Map;
+  private java.util.Map<net.minecraft.world.entity.player.PlayerModelType, net.minecraft.client.renderer.entity.player.AvatarRenderer<net.minecraft.client.player.AbstractClientPlayer>> playerRenderers;
+    descriptor: Ljava/util/Map;
+  private java.util.Map<net.minecraft.world.entity.player.PlayerModelType, net.minecraft.client.renderer.entity.player.AvatarRenderer<net.minecraft.client.entity.ClientMannequin>> mannequinRenderers;
+    descriptor: Ljava/util/Map;
+  public final net.minecraft.client.renderer.texture.TextureManager textureManager;
+    descriptor: Lnet/minecraft/client/renderer/texture/TextureManager;
+  public net.minecraft.client.Camera camera;
+    descriptor: Lnet/minecraft/client/Camera;
+  public net.minecraft.world.entity.Entity crosshairPickEntity;
+    descriptor: Lnet/minecraft/world/entity/Entity;
+  private final net.minecraft.client.renderer.item.ItemModelResolver itemModelResolver;
+    descriptor: Lnet/minecraft/client/renderer/item/ItemModelResolver;
+  private final net.minecraft.client.renderer.MapRenderer mapRenderer;
+    descriptor: Lnet/minecraft/client/renderer/MapRenderer;
+  private final net.minecraft.client.renderer.block.BlockRenderDispatcher blockRenderDispatcher;
+    descriptor: Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;
+  private final net.minecraft.client.renderer.ItemInHandRenderer itemInHandRenderer;
+    descriptor: Lnet/minecraft/client/renderer/ItemInHandRenderer;
+  private final net.minecraft.client.resources.model.AtlasManager atlasManager;
+    descriptor: Lnet/minecraft/client/resources/model/AtlasManager;
+  private final net.minecraft.client.gui.Font font;
+    descriptor: Lnet/minecraft/client/gui/Font;
+  public final net.minecraft.client.Options options;
+    descriptor: Lnet/minecraft/client/Options;
+  private final java.util.function.Supplier<net.minecraft.client.model.geom.EntityModelSet> entityModels;
+    descriptor: Ljava/util/function/Supplier;
+  private final net.minecraft.client.resources.model.EquipmentAssetManager equipmentAssets;
+    descriptor: Lnet/minecraft/client/resources/model/EquipmentAssetManager;
+  private final net.minecraft.client.renderer.PlayerSkinRenderCache playerSkinRenderCache;
+    descriptor: Lnet/minecraft/client/renderer/PlayerSkinRenderCache;
+  public <E extends net.minecraft.world.entity.Entity> int getPackedLightCoords(E, float);
+    descriptor: (Lnet/minecraft/world/entity/Entity;F)I
+
+  public net.minecraft.client.renderer.entity.EntityRenderDispatcher(net.minecraft.client.Minecraft, net.minecraft.client.renderer.texture.TextureManager, net.minecraft.client.renderer.item.ItemModelResolver, net.minecraft.client.renderer.MapRenderer, net.minecraft.client.renderer.block.BlockRenderDispatcher, net.minecraft.client.resources.model.AtlasManager, net.minecraft.client.gui.Font, net.minecraft.client.Options, java.util.function.Supplier<net.minecraft.client.model.geom.EntityModelSet>, net.minecraft.client.resources.model.EquipmentAssetManager, net.minecraft.client.renderer.PlayerSkinRenderCache);
+    descriptor: (Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/renderer/texture/TextureManager;Lnet/minecraft/client/renderer/item/ItemModelResolver;Lnet/minecraft/client/renderer/MapRenderer;Lnet/minecraft/client/renderer/block/BlockRenderDispatcher;Lnet/minecraft/client/resources/model/AtlasManager;Lnet/minecraft/client/gui/Font;Lnet/minecraft/client/Options;Ljava/util/function/Supplier;Lnet/minecraft/client/resources/model/EquipmentAssetManager;Lnet/minecraft/client/renderer/PlayerSkinRenderCache;)V
+
+  public <T extends net.minecraft.world.entity.Entity> net.minecraft.client.renderer.entity.EntityRenderer<? super T, ?> getRenderer(T);
+    descriptor: (Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/client/renderer/entity/EntityRenderer;
+
+  public net.minecraft.client.renderer.entity.player.AvatarRenderer<net.minecraft.client.player.AbstractClientPlayer> getPlayerRenderer(net.minecraft.client.player.AbstractClientPlayer);
+    descriptor: (Lnet/minecraft/client/player/AbstractClientPlayer;)Lnet/minecraft/client/renderer/entity/player/AvatarRenderer;
+
+  private <T extends net.minecraft.world.entity.Avatar & net.minecraft.client.entity.ClientAvatarEntity> net.minecraft.client.renderer.entity.player.AvatarRenderer<T> getAvatarRenderer(java.util.Map<net.minecraft.world.entity.player.PlayerModelType, net.minecraft.client.renderer.entity.player.AvatarRenderer<T>>, T);
+    descriptor: (Ljava/util/Map;Lnet/minecraft/world/entity/Avatar;)Lnet/minecraft/client/renderer/entity/player/AvatarRenderer;
+
+  public <S extends net.minecraft.client.renderer.entity.state.EntityRenderState> net.minecraft.client.renderer.entity.EntityRenderer<?, ? super S> getRenderer(S);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/EntityRenderState;)Lnet/minecraft/client/renderer/entity/EntityRenderer;
+
+  public void prepare(net.minecraft.client.Camera, net.minecraft.world.entity.Entity);
+    descriptor: (Lnet/minecraft/client/Camera;Lnet/minecraft/world/entity/Entity;)V
+
+  public <E extends net.minecraft.world.entity.Entity> boolean shouldRender(E, net.minecraft.client.renderer.culling.Frustum, double, double, double);
+    descriptor: (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z
+
+  public <E extends net.minecraft.world.entity.Entity> net.minecraft.client.renderer.entity.state.EntityRenderState extractEntity(E, float);
+    descriptor: (Lnet/minecraft/world/entity/Entity;F)Lnet/minecraft/client/renderer/entity/state/EntityRenderState;
+
+  public <S extends net.minecraft.client.renderer.entity.state.EntityRenderState> void submit(S, net.minecraft.client.renderer.state.CameraRenderState, double, double, double, com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lnet/minecraft/client/renderer/state/CameraRenderState;DDDLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;)V
+
+  private <S extends net.minecraft.client.renderer.entity.state.EntityRenderState> net.minecraft.CrashReportCategory fillRendererDetails(net.minecraft.client.renderer.entity.EntityRenderer<?, S>, net.minecraft.CrashReport);
+    descriptor: (Lnet/minecraft/client/renderer/entity/EntityRenderer;Lnet/minecraft/CrashReport;)Lnet/minecraft/CrashReportCategory;
+
+  public void resetCamera();
+    descriptor: ()V
+
+  public double distanceToSqr(net.minecraft.world.entity.Entity);
+    descriptor: (Lnet/minecraft/world/entity/Entity;)D
+
+  public net.minecraft.client.renderer.ItemInHandRenderer getItemInHandRenderer();
+    descriptor: ()Lnet/minecraft/client/renderer/ItemInHandRenderer;
+
+  public void onResourceManagerReload(net.minecraft.server.packs.resources.ResourceManager);
+    descriptor: (Lnet/minecraft/server/packs/resources/ResourceManager;)V
+}
+
+===== net.minecraft.client.renderer.entity.EntityRenderer
+Compiled from "EntityRenderer.java"
+public abstract class net.minecraft.client.renderer.entity.EntityRenderer<T extends net.minecraft.world.entity.Entity, S extends net.minecraft.client.renderer.entity.state.EntityRenderState> {
+  private static final float SHADOW_POWER_FALLOFF_Y;
+    descriptor: F
+  private static final float MAX_SHADOW_RADIUS;
+    descriptor: F
+  public static final float NAMETAG_SCALE;
+    descriptor: F
+  protected final net.minecraft.client.renderer.entity.EntityRenderDispatcher entityRenderDispatcher;
+    descriptor: Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;
+  private final net.minecraft.client.gui.Font font;
+    descriptor: Lnet/minecraft/client/gui/Font;
+  protected float shadowRadius;
+    descriptor: F
+  protected float shadowStrength;
+    descriptor: F
+  protected net.minecraft.client.renderer.entity.EntityRenderer(net.minecraft.client.renderer.entity.EntityRendererProvider$Context);
+    descriptor: (Lnet/minecraft/client/renderer/entity/EntityRendererProvider$Context;)V
+
+  public final int getPackedLightCoords(T, float);
+    descriptor: (Lnet/minecraft/world/entity/Entity;F)I
+
+  protected int getSkyLightLevel(T, net.minecraft.core.BlockPos);
+    descriptor: (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/BlockPos;)I
+
+  protected int getBlockLightLevel(T, net.minecraft.core.BlockPos);
+    descriptor: (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/core/BlockPos;)I
+
+  public boolean shouldRender(T, net.minecraft.client.renderer.culling.Frustum, double, double, double);
+    descriptor: (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/culling/Frustum;DDD)Z
+
+  protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(T);
+    descriptor: (Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/phys/AABB;
+
+  protected boolean affectedByCulling(T);
+    descriptor: (Lnet/minecraft/world/entity/Entity;)Z
+
+  public net.minecraft.world.phys.Vec3 getRenderOffset(S);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/EntityRenderState;)Lnet/minecraft/world/phys/Vec3;
+
+  public void submit(S, com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, net.minecraft.client.renderer.state.CameraRenderState);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V
+
+  protected boolean shouldShowName(T, double);
+    descriptor: (Lnet/minecraft/world/entity/Entity;D)Z
+
+  public net.minecraft.client.gui.Font getFont();
+    descriptor: ()Lnet/minecraft/client/gui/Font;
+
+  protected void submitNameTag(S, com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, net.minecraft.client.renderer.state.CameraRenderState);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V
+
+  protected net.minecraft.network.chat.Component getNameTag(T);
+    descriptor: (Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/network/chat/Component;
+
+  protected float getShadowRadius(S);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/EntityRenderState;)F
+
+  protected float getShadowStrength(S);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/EntityRenderState;)F
+
+  public abstract S createRenderState();
+    descriptor: ()Lnet/minecraft/client/renderer/entity/state/EntityRenderState;
+
+  public final S createRenderState(T, float);
+    descriptor: (Lnet/minecraft/world/entity/Entity;F)Lnet/minecraft/client/renderer/entity/state/EntityRenderState;
+
+  public void extractRenderState(T, S, float);
+    descriptor: (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;F)V
+
+  protected void finalizeRenderState(T, S);
+    descriptor: (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;)V
+
+  private void extractShadow(S, net.minecraft.client.Minecraft, net.minecraft.world.level.Level);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lnet/minecraft/client/Minecraft;Lnet/minecraft/world/level/Level;)V
+
+  private void extractShadowPiece(S, net.minecraft.world.level.Level, float, net.minecraft.core.BlockPos$MutableBlockPos, net.minecraft.world.level.chunk.ChunkAccess);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lnet/minecraft/world/level/Level;FLnet/minecraft/core/BlockPos$MutableBlockPos;Lnet/minecraft/world/level/chunk/ChunkAccess;)V
+
+  private static net.minecraft.world.entity.Entity getServerSideEntity(net.minecraft.world.entity.Entity);
+    descriptor: (Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/entity/Entity;
+}
+
+===== net.minecraft.client.renderer.entity.LivingEntityRenderer
+Compiled from "LivingEntityRenderer.java"
+public abstract class net.minecraft.client.renderer.entity.LivingEntityRenderer<T extends net.minecraft.world.entity.LivingEntity, S extends net.minecraft.client.renderer.entity.state.LivingEntityRenderState, M extends net.minecraft.client.model.EntityModel<? super S>> extends net.minecraft.client.renderer.entity.EntityRenderer<T, S> implements net.minecraft.client.renderer.entity.RenderLayerParent<S, M> {
+  private static final float EYE_BED_OFFSET;
+    descriptor: F
+  protected M model;
+    descriptor: Lnet/minecraft/client/model/EntityModel;
+  protected final net.minecraft.client.renderer.item.ItemModelResolver itemModelResolver;
+    descriptor: Lnet/minecraft/client/renderer/item/ItemModelResolver;
+  protected final java.util.List<net.minecraft.client.renderer.entity.layers.RenderLayer<S, M>> layers;
+    descriptor: Ljava/util/List;
+  public net.minecraft.client.renderer.entity.LivingEntityRenderer(net.minecraft.client.renderer.entity.EntityRendererProvider$Context, M, float);
+    descriptor: (Lnet/minecraft/client/renderer/entity/EntityRendererProvider$Context;Lnet/minecraft/client/model/EntityModel;F)V
+
+  protected final boolean addLayer(net.minecraft.client.renderer.entity.layers.RenderLayer<S, M>);
+    descriptor: (Lnet/minecraft/client/renderer/entity/layers/RenderLayer;)Z
+
+  public M getModel();
+    descriptor: ()Lnet/minecraft/client/model/EntityModel;
+
+  protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(T);
+    descriptor: (Lnet/minecraft/world/entity/LivingEntity;)Lnet/minecraft/world/phys/AABB;
+
+  public void submit(S, com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, net.minecraft.client.renderer.state.CameraRenderState);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V
+
+  protected boolean shouldRenderLayers(S);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)Z
+
+  protected int getModelTint(S);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)I
+
+  public abstract net.minecraft.resources.Identifier getTextureLocation(S);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)Lnet/minecraft/resources/Identifier;
+
+  protected net.minecraft.client.renderer.rendertype.RenderType getRenderType(S, boolean, boolean, boolean);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;ZZZ)Lnet/minecraft/client/renderer/rendertype/RenderType;
+
+  public static int getOverlayCoords(net.minecraft.client.renderer.entity.state.LivingEntityRenderState, float);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)I
+
+  protected boolean isBodyVisible(S);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)Z
+
+  private static float sleepDirectionToRotation(net.minecraft.core.Direction);
+    descriptor: (Lnet/minecraft/core/Direction;)F
+
+  protected boolean isShaking(S);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)Z
+
+  protected void setupRotations(S, com.mojang.blaze3d.vertex.PoseStack, float, float);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V
+
+  protected float getFlipDegrees();
+    descriptor: ()F
+
+  protected float getWhiteOverlayProgress(S);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)F
+
+  protected void scale(S, com.mojang.blaze3d.vertex.PoseStack);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V
+
+  protected boolean shouldShowName(T, double);
+    descriptor: (Lnet/minecraft/world/entity/LivingEntity;D)Z
+
+  public boolean isEntityUpsideDown(T);
+    descriptor: (Lnet/minecraft/world/entity/LivingEntity;)Z
+
+  protected static boolean isUpsideDownName(java.lang.String);
+    descriptor: (Ljava/lang/String;)Z
+
+  protected float getShadowRadius(S);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)F
+
+  public void extractRenderState(T, S, float);
+    descriptor: (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V
+
+  private static float solveBodyRot(net.minecraft.world.entity.LivingEntity, float, float);
+    descriptor: (Lnet/minecraft/world/entity/LivingEntity;FF)F
+
+  public void extractRenderState(net.minecraft.world.entity.Entity, net.minecraft.client.renderer.entity.state.EntityRenderState, float);
+    descriptor: (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;F)V
+
+  protected float getShadowRadius(net.minecraft.client.renderer.entity.state.EntityRenderState);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/EntityRenderState;)F
+
+  protected boolean shouldShowName(net.minecraft.world.entity.Entity, double);
+    descriptor: (Lnet/minecraft/world/entity/Entity;D)Z
+
+  public void submit(net.minecraft.client.renderer.entity.state.EntityRenderState, com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, net.minecraft.client.renderer.state.CameraRenderState);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V
+
+  protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(net.minecraft.world.entity.Entity);
+    descriptor: (Lnet/minecraft/world/entity/Entity;)Lnet/minecraft/world/phys/AABB;
+}
+
+===== net.minecraft.client.renderer.entity.player.AvatarRenderer
+Compiled from "AvatarRenderer.java"
+public class net.minecraft.client.renderer.entity.player.AvatarRenderer<AvatarlikeEntity extends net.minecraft.world.entity.Avatar & net.minecraft.client.entity.ClientAvatarEntity> extends net.minecraft.client.renderer.entity.LivingEntityRenderer<AvatarlikeEntity, net.minecraft.client.renderer.entity.state.AvatarRenderState, net.minecraft.client.model.player.PlayerModel> {
+  public net.minecraft.client.renderer.entity.player.AvatarRenderer(net.minecraft.client.renderer.entity.EntityRendererProvider$Context, boolean);
+    descriptor: (Lnet/minecraft/client/renderer/entity/EntityRendererProvider$Context;Z)V
+
+  protected boolean shouldRenderLayers(net.minecraft.client.renderer.entity.state.AvatarRenderState);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)Z
+
+  public net.minecraft.world.phys.Vec3 getRenderOffset(net.minecraft.client.renderer.entity.state.AvatarRenderState);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)Lnet/minecraft/world/phys/Vec3;
+
+  private static net.minecraft.client.model.HumanoidModel$ArmPose getArmPose(net.minecraft.world.entity.Avatar, net.minecraft.world.entity.HumanoidArm);
+    descriptor: (Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/world/entity/HumanoidArm;)Lnet/minecraft/client/model/HumanoidModel$ArmPose;
+
+  private static net.minecraft.client.model.HumanoidModel$ArmPose getArmPose(net.minecraft.world.entity.Avatar, net.minecraft.world.item.ItemStack, net.minecraft.world.InteractionHand);
+    descriptor: (Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/client/model/HumanoidModel$ArmPose;
+
+  public net.minecraft.resources.Identifier getTextureLocation(net.minecraft.client.renderer.entity.state.AvatarRenderState);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)Lnet/minecraft/resources/Identifier;
+
+  protected void scale(net.minecraft.client.renderer.entity.state.AvatarRenderState, com.mojang.blaze3d.vertex.PoseStack);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V
+
+  protected void submitNameTag(net.minecraft.client.renderer.entity.state.AvatarRenderState, com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, net.minecraft.client.renderer.state.CameraRenderState);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V
+
+  public net.minecraft.client.renderer.entity.state.AvatarRenderState createRenderState();
+    descriptor: ()Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;
+
+  public void extractRenderState(AvatarlikeEntity, net.minecraft.client.renderer.entity.state.AvatarRenderState, float);
+    descriptor: (Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V
+
+  protected boolean shouldShowName(AvatarlikeEntity, double);
+    descriptor: (Lnet/minecraft/world/entity/Avatar;D)Z
+
+  private void extractFlightData(AvatarlikeEntity, net.minecraft.client.renderer.entity.state.AvatarRenderState, float);
+    descriptor: (Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V
+
+  private void extractCapeState(AvatarlikeEntity, net.minecraft.client.renderer.entity.state.AvatarRenderState, float);
+    descriptor: (Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V
+
+  public void renderRightHand(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int, net.minecraft.resources.Identifier, boolean);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;Z)V
+
+  public void renderLeftHand(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int, net.minecraft.resources.Identifier, boolean);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;Z)V
+
+  private void renderHand(com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, int, net.minecraft.resources.Identifier, net.minecraft.client.model.geom.ModelPart, boolean);
+    descriptor: (Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/resources/Identifier;Lnet/minecraft/client/model/geom/ModelPart;Z)V
+
+  protected void setupRotations(net.minecraft.client.renderer.entity.state.AvatarRenderState, com.mojang.blaze3d.vertex.PoseStack, float, float);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V
+
+  public boolean isEntityUpsideDown(AvatarlikeEntity);
+    descriptor: (Lnet/minecraft/world/entity/Avatar;)Z
+
+  public static boolean isPlayerUpsideDown(net.minecraft.world.entity.player.Player);
+    descriptor: (Lnet/minecraft/world/entity/player/Player;)Z
+
+  public void extractRenderState(net.minecraft.world.entity.LivingEntity, net.minecraft.client.renderer.entity.state.LivingEntityRenderState, float);
+    descriptor: (Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V
+
+  public boolean isEntityUpsideDown(net.minecraft.world.entity.LivingEntity);
+    descriptor: (Lnet/minecraft/world/entity/LivingEntity;)Z
+
+  protected boolean shouldShowName(net.minecraft.world.entity.LivingEntity, double);
+    descriptor: (Lnet/minecraft/world/entity/LivingEntity;D)Z
+
+  protected void scale(net.minecraft.client.renderer.entity.state.LivingEntityRenderState, com.mojang.blaze3d.vertex.PoseStack);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V
+
+  protected void setupRotations(net.minecraft.client.renderer.entity.state.LivingEntityRenderState, com.mojang.blaze3d.vertex.PoseStack, float, float);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;FF)V
+
+  public net.minecraft.resources.Identifier getTextureLocation(net.minecraft.client.renderer.entity.state.LivingEntityRenderState);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)Lnet/minecraft/resources/Identifier;
+
+  protected boolean shouldRenderLayers(net.minecraft.client.renderer.entity.state.LivingEntityRenderState);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)Z
+
+  public void extractRenderState(net.minecraft.world.entity.Entity, net.minecraft.client.renderer.entity.state.EntityRenderState, float);
+    descriptor: (Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;F)V
+
+  public net.minecraft.client.renderer.entity.state.EntityRenderState createRenderState();
+    descriptor: ()Lnet/minecraft/client/renderer/entity/state/EntityRenderState;
+
+  protected void submitNameTag(net.minecraft.client.renderer.entity.state.EntityRenderState, com.mojang.blaze3d.vertex.PoseStack, net.minecraft.client.renderer.SubmitNodeCollector, net.minecraft.client.renderer.state.CameraRenderState);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V
+
+  protected boolean shouldShowName(net.minecraft.world.entity.Entity, double);
+    descriptor: (Lnet/minecraft/world/entity/Entity;D)Z
+
+  public net.minecraft.world.phys.Vec3 getRenderOffset(net.minecraft.client.renderer.entity.state.EntityRenderState);
+    descriptor: (Lnet/minecraft/client/renderer/entity/state/EntityRenderState;)Lnet/minecraft/world/phys/Vec3;
+
+  private static net.minecraft.client.model.player.PlayerModel method_72996(boolean, net.minecraft.client.model.geom.ModelPart);
+    descriptor: (ZLnet/minecraft/client/model/geom/ModelPart;)Lnet/minecraft/client/model/player/PlayerModel;
+}
+
+===== net.minecraft.client.renderer.entity.state.AvatarRenderState
+Compiled from "AvatarRenderState.java"
+public class net.minecraft.client.renderer.entity.state.AvatarRenderState extends net.minecraft.client.renderer.entity.state.HumanoidRenderState {
+  public net.minecraft.world.entity.player.PlayerSkin skin;
+    descriptor: Lnet/minecraft/world/entity/player/PlayerSkin;
+  public float capeFlap;
+    descriptor: F
+  public float capeLean;
+    descriptor: F
+  public float capeLean2;
+    descriptor: F
+  public int arrowCount;
+    descriptor: I
+  public int stingerCount;
+    descriptor: I
+  public boolean isSpectator;
+    descriptor: Z
+  public boolean showHat;
+    descriptor: Z
+  public boolean showJacket;
+    descriptor: Z
+  public boolean showLeftPants;
+    descriptor: Z
+  public boolean showRightPants;
+    descriptor: Z
+  public boolean showLeftSleeve;
+    descriptor: Z
+  public boolean showRightSleeve;
+    descriptor: Z
+  public boolean showCape;
+    descriptor: Z
+  public float fallFlyingTimeInTicks;
+    descriptor: F
+  public boolean shouldApplyFlyingYRot;
+    descriptor: Z
+  public float flyingYRot;
+    descriptor: F
+  public net.minecraft.network.chat.Component scoreText;
+    descriptor: Lnet/minecraft/network/chat/Component;
+  public net.minecraft.world.entity.animal.parrot.Parrot$Variant parrotOnLeftShoulder;
+    descriptor: Lnet/minecraft/world/entity/animal/parrot/Parrot$Variant;
+  public net.minecraft.world.entity.animal.parrot.Parrot$Variant parrotOnRightShoulder;
+    descriptor: Lnet/minecraft/world/entity/animal/parrot/Parrot$Variant;
+  public int id;
+    descriptor: I
+  public boolean showExtraEars;
+    descriptor: Z
+  public final net.minecraft.client.renderer.item.ItemStackRenderState heldOnHead;
+    descriptor: Lnet/minecraft/client/renderer/item/ItemStackRenderState;
+  public net.minecraft.client.renderer.entity.state.AvatarRenderState();
+    descriptor: ()V
+
+  public float fallFlyingScale();
+    descriptor: ()F
+}
+
+===== net.minecraft.client.renderer.entity.state.EntityRenderState
+Compiled from "EntityRenderState.java"
+public class net.minecraft.client.renderer.entity.state.EntityRenderState {
+  public static final int NO_OUTLINE;
+    descriptor: I
+  public net.minecraft.world.entity.EntityType<?> entityType;
+    descriptor: Lnet/minecraft/world/entity/EntityType;
+  public double x;
+    descriptor: D
+  public double y;
+    descriptor: D
+  public double z;
+    descriptor: D
+  public float ageInTicks;
+    descriptor: F
+  public float boundingBoxWidth;
+    descriptor: F
+  public float boundingBoxHeight;
+    descriptor: F
+  public float eyeHeight;
+    descriptor: F
+  public double distanceToCameraSq;
+    descriptor: D
+  public boolean isInvisible;
+    descriptor: Z
+  public boolean isDiscrete;
+    descriptor: Z
+  public boolean displayFireAnimation;
+    descriptor: Z
+  public int lightCoords;
+    descriptor: I
+  public int outlineColor;
+    descriptor: I
+  public net.minecraft.world.phys.Vec3 passengerOffset;
+    descriptor: Lnet/minecraft/world/phys/Vec3;
+  public net.minecraft.network.chat.Component nameTag;
+    descriptor: Lnet/minecraft/network/chat/Component;
+  public net.minecraft.world.phys.Vec3 nameTagAttachment;
+    descriptor: Lnet/minecraft/world/phys/Vec3;
+  public java.util.List<net.minecraft.client.renderer.entity.state.EntityRenderState$LeashState> leashStates;
+    descriptor: Ljava/util/List;
+  public float shadowRadius;
+    descriptor: F
+  public final java.util.List<net.minecraft.client.renderer.entity.state.EntityRenderState$ShadowPiece> shadowPieces;
+    descriptor: Ljava/util/List;
+  public net.minecraft.client.renderer.entity.state.EntityRenderState();
+    descriptor: ()V
+
+  public boolean appearsGlowing();
+    descriptor: ()Z
+
+  public void fillCrashReportCategory(net.minecraft.CrashReportCategory);
+    descriptor: (Lnet/minecraft/CrashReportCategory;)V
+}
+
+===== net.minecraft.client.renderer.entity.state.HumanoidRenderState
+Compiled from "HumanoidRenderState.java"
+public class net.minecraft.client.renderer.entity.state.HumanoidRenderState extends net.minecraft.client.renderer.entity.state.ArmedEntityRenderState {
+  public float swimAmount;
+    descriptor: F
+  public float speedValue;
+    descriptor: F
+  public float maxCrossbowChargeDuration;
+    descriptor: F
+  public float ticksUsingItem;
+    descriptor: F
+  public net.minecraft.world.entity.HumanoidArm attackArm;
+    descriptor: Lnet/minecraft/world/entity/HumanoidArm;
+  public net.minecraft.world.InteractionHand useItemHand;
+    descriptor: Lnet/minecraft/world/InteractionHand;
+  public boolean isCrouching;
+    descriptor: Z
+  public boolean isFallFlying;
+    descriptor: Z
+  public boolean isVisuallySwimming;
+    descriptor: Z
+  public boolean isPassenger;
+    descriptor: Z
+  public boolean isUsingItem;
+    descriptor: Z
+  public float elytraRotX;
+    descriptor: F
+  public float elytraRotY;
+    descriptor: F
+  public float elytraRotZ;
+    descriptor: F
+  public net.minecraft.world.item.ItemStack headEquipment;
+    descriptor: Lnet/minecraft/world/item/ItemStack;
+  public net.minecraft.world.item.ItemStack chestEquipment;
+    descriptor: Lnet/minecraft/world/item/ItemStack;
+  public net.minecraft.world.item.ItemStack legsEquipment;
+    descriptor: Lnet/minecraft/world/item/ItemStack;
+  public net.minecraft.world.item.ItemStack feetEquipment;
+    descriptor: Lnet/minecraft/world/item/ItemStack;
+  public net.minecraft.client.renderer.entity.state.HumanoidRenderState();
+    descriptor: ()V
+
+  public float ticksUsingItem(net.minecraft.world.entity.HumanoidArm);
+    descriptor: (Lnet/minecraft/world/entity/HumanoidArm;)F
+}
+
+===== net.minecraft.client.renderer.entity.state.LivingEntityRenderState
+Compiled from "LivingEntityRenderState.java"
+public class net.minecraft.client.renderer.entity.state.LivingEntityRenderState extends net.minecraft.client.renderer.entity.state.EntityRenderState {
+  public float bodyRot;
+    descriptor: F
+  public float yRot;
+    descriptor: F
+  public float xRot;
+    descriptor: F
+  public float deathTime;
+    descriptor: F
+  public float walkAnimationPos;
+    descriptor: F
+  public float walkAnimationSpeed;
+    descriptor: F
+  public float scale;
+    descriptor: F
+  public float ageScale;
+    descriptor: F
+  public float ticksSinceKineticHitFeedback;
+    descriptor: F
+  public boolean isUpsideDown;
+    descriptor: Z
+  public boolean isFullyFrozen;
+    descriptor: Z
+  public boolean isBaby;
+    descriptor: Z
+  public boolean isInWater;
+    descriptor: Z
+  public boolean isAutoSpinAttack;
+    descriptor: Z
+  public boolean hasRedOverlay;
+    descriptor: Z
+  public boolean isInvisibleToPlayer;
+    descriptor: Z
+  public net.minecraft.core.Direction bedOrientation;
+    descriptor: Lnet/minecraft/core/Direction;
+  public net.minecraft.world.entity.Pose pose;
+    descriptor: Lnet/minecraft/world/entity/Pose;
+  public final net.minecraft.client.renderer.item.ItemStackRenderState headItem;
+    descriptor: Lnet/minecraft/client/renderer/item/ItemStackRenderState;
+  public float wornHeadAnimationPos;
+    descriptor: F
+  public net.minecraft.world.level.block.SkullBlock$Type wornHeadType;
+    descriptor: Lnet/minecraft/world/level/block/SkullBlock$Type;
+  public net.minecraft.world.item.component.ResolvableProfile wornHeadProfile;
+    descriptor: Lnet/minecraft/world/item/component/ResolvableProfile;
+  public net.minecraft.client.renderer.entity.state.LivingEntityRenderState();
+    descriptor: ()V
+
+  public boolean hasPose(net.minecraft.world.entity.Pose);
+    descriptor: (Lnet/minecraft/world/entity/Pose;)Z
+}
+
