@@ -30,10 +30,12 @@ public class PowersClient implements ClientModInitializer {
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> {
 			VoidRender.clear();
 			RopeRender.clear();
+			HeroCape.clear();
 		});
 		VoidRender.init();
 		RopeRender.init();
 		HeldFx.init();
+		HeroCape.init();
 		ClientTickEvents.END_CLIENT_TICK.register(PowersClient::tick);
 	}
 

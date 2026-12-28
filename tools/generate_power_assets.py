@@ -3,18 +3,17 @@
 
 Standard library only. It writes its own files and does not touch the Spider Ultimate assets.
 
-The Void Trident is a real 3D model (many small boxes), built after the ornate trident reference: the centre blade is
-the longest part (a leaf that ends in a white point), two side prongs rise from crescent wings and lean inwards, a
-cyan crystal core sits in the crown, a segmented cream shaft with purple bands leads down to a cyan collar and a golden
-pointed bottom tip. Gold, orange, cyan, purple and white are the colours. Behind every purple, cyan and shaft part sits
-a thin glowing orange plate that only shows as a rim: the orange outline of the weapon.
+The Void Trident is a real 3D model built pixel by pixel from the reference painting of the teal trident: the painting
+was cut out, mirrored to make it symmetric and turned into a grid of 28 x 72 small cells (VOX_* below, one letter per
+cell = one palette colour, one digit per cell = how thick that cell is). Neighbouring cells of the same colour and
+thickness are merged into boxes. So the long centre blade, the two curved side horns, the scroll crown with its
+hanging drops, the wrapped shaft and the pommel all come from the picture itself, in its own teal colours.
 The model is authored upright and then turned 45 degrees in the picture plane (element rotation), so that it sits like
-the diagonal sprite of a handheld tool: handle bottom left, prongs top right. The inventory transform is computed from
+the diagonal sprite of a handheld tool: handle bottom left, blade top right. The inventory transform is computed from
 the real size of the model so that it fills the slot exactly, and the hand transforms are the vanilla handheld ones,
 moved along the weapon until the grip (the shaft) sits where a vanilla handle sits.
-The texture is only a colour palette: every box face points at one pixel of it. The gold, orange, cyan, purple and
-white boxes are emissive (light_emission, no directional shading), so they glow, while the cream shaft keeps its
-normal lighting and the texture stays readable.
+The texture is only a colour palette (16 x 16, one pixel per colour): every box face points at one pixel of it.
+Bright colours are given light_emission, so the weapon glows a little in the dark.
 """
 import json
 import os
@@ -46,144 +45,252 @@ def write_png(path, width, height, pixels):
         f.write(png)
 
 
-# palette: name -> colour, in the order of the pixels in the first row of the texture
-COLORS = [
-    ("ORANGE_DEEP", (232, 88, 10)),
-    ("ORANGE", (255, 138, 20)),
-    ("GOLD", (255, 196, 44)),
-    ("GOLD_LIGHT", (255, 228, 120)),
-    ("CYAN", (58, 208, 255)),
-    ("CYAN_DARK", (22, 132, 214)),
-    ("CYAN_LIGHT", (176, 246, 255)),
-    ("PURPLE", (152, 72, 242)),
-    ("PURPLE_DARK", (88, 38, 168)),
-    ("CREAM", (240, 222, 172)),
-    ("TAN", (186, 156, 108)),
-    ("WHITE", (252, 252, 255)),
-    ("BLUE", (52, 110, 255)),
+# ---- the trident, cut out of the reference painting (generated offline; do not edit by hand) ----
+VOX_ROWS = 72
+VOX_COLS = 28
+VOX_PALETTE = [
+    (10, 111, 113), (50, 100, 106), (9, 134, 138), (35, 128, 131), (70, 130, 124), (76, 148, 152),
+    (90, 145, 137), (56, 164, 167), (76, 163, 163), (118, 148, 135), (86, 178, 179), (53, 190, 210),
+    (104, 174, 162), (125, 168, 165), (146, 160, 152), (116, 191, 184), (140, 187, 175), (47, 224, 238),
+    (83, 210, 217), (104, 203, 198), (168, 200, 181), (115, 220, 227), (141, 214, 207), (151, 232, 227),
+    (205, 223, 200), (187, 250, 236),
 ]
-NAMES = [n for n, _ in COLORS]
+VOX_COLOR = [
+    "............................",
+    ".............HH.............",
+    ".............BB.............",
+    ".............AA.............",
+    ".............88.............",
+    ".............88.............",
+    "............A88A............",
+    "............A8AA............",
+    "............7887............",
+    "...........A7557A...........",
+    "...........C7557C...........",
+    ".......H...A8888A...H.......",
+    "......H....A8888A....H......",
+    "......L....7BAAB7....L......",
+    ".....LN.....JNNJ.....NL.....",
+    ".....MN....JJPPJJ....NM.....",
+    ".....LMN...CMNNMA...NMJ.....",
+    "......INL..66NNC6..LNI......",
+    "......LLI..6CPPC6..ILL......",
+    ".....NNJB...MPPM...BJNN.....",
+    "....MMJBB..FPPPPF..BBJMM....",
+    ".....MJIB..DPPPPG..BIJM.....",
+    "....ANFL..5MPPPPM5..LFMA....",
+    "....AFFM.4CJMPPNLC4.MFFA....",
+    "..88FFFD.445MPPM844..FFF888.",
+    ".788FJ....44NNNN44....JF887.",
+    "..35CJ.KPN.INNNNI.NPK.JF53..",
+    "..355JFKAMNNOOOONNMAKFJ553..",
+    "..044CFGGGMNKOOKNMGGGFC440..",
+    "..02468CCFIIMOOMIIFCC86420..",
+    "...23446CCAIJKKJIACC64432...",
+    ".....3446AFCCKKCCFA64432....",
+    ".........AA86EE68AA.........",
+    "..........7A6EE6A7..........",
+    ".......65FFD9DD9DFF56.......",
+    "......66AFF99EE99FFA56......",
+    ".......AAJC96GG69CJAA.......",
+    ".........D966KK669D.........",
+    "............9ED9............",
+    "............6EE6............",
+    "............6EE9............",
+    "............EKKE............",
+    "............9EE9............",
+    "............4994............",
+    "............0220............",
+    ".............22.............",
+    ".............DD.............",
+    ".............DD6............",
+    "............4DD4............",
+    "............4GG4............",
+    ".............EE.............",
+    ".............EE.............",
+    ".............99.............",
+    ".............DD.............",
+    ".............CC.............",
+    ".............CC.............",
+    ".............DD.............",
+    ".............GG.............",
+    ".............GG.............",
+    "............5DD5............",
+    "............5CC5............",
+    "...........045540...........",
+    "...........344443...........",
+    "...........334433...........",
+    "...........339933...........",
+    "............3443............",
+    "............00100...........",
+    "...........000000...........",
+    "............0110............",
+    ".............11.............",
+    ".............11.............",
+    ".............11.............",
+]
+VOX_DEPTH = [
+    "............................",
+    ".............00.............",
+    ".............00.............",
+    ".............00.............",
+    ".............00.............",
+    ".............00.............",
+    "............0110............",
+    "............0220............",
+    "............0220............",
+    "...........012210...........",
+    "...........023320...........",
+    ".......0...023320...0.......",
+    "......0....023320....0......",
+    "......0....012210....0......",
+    ".....00.....0220.....00.....",
+    ".....00....012210....00.....",
+    ".....010...023320...010.....",
+    "......010..023320..010......",
+    "......020..012210..020......",
+    ".....0120...0220...0210.....",
+    "....01220..012210..02210....",
+    ".....0210..023320..0120.....",
+    "....0120..01233210..0210....",
+    "....0220.0123333210.0120....",
+    "..001100.0123333210..011000.",
+    ".01220....01233210....02210.",
+    "..0220.000.023320.000.0220..",
+    "..022101210123321012101220..",
+    "..023222322233332223222320..",
+    "..012233333333333333333210..",
+    "...0012222333333332222210...",
+    ".....0000123333332100000....",
+    ".........0123333210.........",
+    "..........02333320..........",
+    ".......00012333321000.......",
+    "......0122233333322210......",
+    ".......00122233222100.......",
+    ".........0001221000.........",
+    "............0220............",
+    "............0220............",
+    "............0220............",
+    "............0220............",
+    "............0220............",
+    "............0220............",
+    "............0110............",
+    ".............00.............",
+    ".............00.............",
+    ".............010............",
+    "............0120............",
+    "............0110............",
+    ".............00.............",
+    ".............00.............",
+    ".............00.............",
+    ".............00.............",
+    ".............00.............",
+    ".............00.............",
+    ".............00.............",
+    ".............00.............",
+    ".............00.............",
+    "............0110............",
+    "............0220............",
+    "...........012210...........",
+    "...........023320...........",
+    "...........023320...........",
+    "...........012210...........",
+    "............0220............",
+    "............02210...........",
+    "...........012210...........",
+    "............0110............",
+    ".............00.............",
+    ".............00.............",
+    ".............00.............",
+]
 
-# glowing parts: colour -> light emission (0-15)
-EMISSIVE = {
-    "ORANGE_DEEP": 11,
-    "ORANGE": 14,
-    "GOLD": 15,
-    "GOLD_LIGHT": 15,
-    "CYAN": 15,
-    "CYAN_LIGHT": 15,
-    "WHITE": 15,
-    "PURPLE": 12,
-}
-
-
-def palette_texture():
-    row = [(r, g, b, 255) for _, (r, g, b) in COLORS]
-    row += [(0, 0, 0, 0)] * (16 - len(row))
-    px = [row] + [[(0, 0, 0, 0)] * 16 for _ in range(15)]
-    return px
-
+ALPH = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz+/"
+CELL = 0.32            # size of one cell in model units (1/16 block); 72 rows make the weapon 22.4 units long
+DEPTHS = [0.8, 1.2, 1.6, 2.0]  # thickness (z) of a cell by depth class
+FIRST_ROW = 1          # first row that holds cells
+LAST_ROW = 70          # last row that holds cells
+U_TOP = 22.8           # u (along the weapon, from the bottom tip) of the top of the first row
+Y_OFF = 3.6            # the weapon spans u = 0.4 .. 22.8, its middle (11.6) sits on the rotation origin (y = 8)
+GRIP_U = 6.64          # u of the grip on the shaft (row 51)
 
 ELEMENTS = []
 
-# model height offset: the weapon spans u = 0.4 .. 22.9, its middle (11.65) sits on the rotation origin (y = 8)
-Y_OFF = 3.65
 
-# parts with these colours get a thin glowing orange plate behind them (the "outline"), the size of the margin in units
-OUTLINE = {"CYAN": 0.40, "PURPLE": 0.40, "PURPLE_DARK": 0.34, "CREAM": 0.15, "TAN": 0.15}
+def lum(c):
+    return 0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]
 
 
-def _add(x1, u1, z1, x2, u2, z2, color):
-    i = NAMES.index(color)
-    face = {"uv": [i, 0, i + 1, 1], "texture": "#0"}
+def emission(i):
+    y = lum(VOX_PALETTE[i])
+    if y > 150:
+        return 12
+    if y > 105:
+        return 7
+    return 0
+
+
+def palette_texture():
+    px = [[(0, 0, 0, 0)] * 16 for _ in range(16)]
+    for i, (r, g, b) in enumerate(VOX_PALETTE):
+        px[i // 16][i % 16] = (r, g, b, 255)
+    return px
+
+
+def _add(x1, u1, z1, x2, u2, z2, color, faces):
+    face = {"uv": [color % 16, color // 16, color % 16 + 1, color // 16 + 1], "texture": "#0"}
     element = {
         "from": [round(x1, 3), round(u1 - Y_OFF, 3), round(z1, 3)],
         "to": [round(x2, 3), round(u2 - Y_OFF, 3), round(z2, 3)],
         "rotation": {"angle": -45, "axis": "z", "origin": [8, 8, 8]},
     }
-    if color in EMISSIVE:
-        element["light_emission"] = EMISSIVE[color]
-        element["shade"] = False
-    element["faces"] = {n: dict(face) for n in ("north", "east", "south", "west", "up", "down")}
+    em = emission(color)
+    if em:
+        element["light_emission"] = em
+    element["faces"] = {n: dict(face) for n in faces}
     ELEMENTS.append(element)
 
 
-def cube(x1, u1, z1, x2, u2, z2, color):
-    """A box. x and z are across the weapon, u is along it from the bottom tip (0) to the top (about 23)."""
-    margin = OUTLINE.get(color)
-    if margin:
-        # a thin orange plate in the middle of the box depth, larger than the box in x and u: it only shows as a rim
-        t = max(0.12, (z2 - z1) * 0.3)
-        _add(x1 - margin, u1 - margin, z1 + t, x2 + margin, u2 + margin, z2 - t, "ORANGE")
-    _add(x1, u1, z1, x2, u2, z2, color)
-
-
-def mirror(x1, u1, z1, x2, u2, z2, color):
-    cube(16.0 - x2, u1, z1, 16.0 - x1, u2, z2, color)
-
-
-def both(x1, u1, z1, x2, u2, z2, color):
-    cube(x1, u1, z1, x2, u2, z2, color)
-    mirror(x1, u1, z1, x2, u2, z2, color)
-
-
-def side(l1, u1, l2, u2, color, z1=7.45, z2=8.55):
-    """A box on both sides of the axis, from l1 to l2 away from it."""
-    both(8.0 - l2, u1, z1, 8.0 - l1, u2, z2, color)
-
-
 def build_trident():
-    # golden arrow tip with two barbs
-    cube(7.45, 0.4, 7.45, 8.55, 1.5, 8.55, "GOLD_LIGHT")
-    cube(7.15, 1.5, 7.3, 8.85, 2.7, 8.7, "GOLD")
-    cube(6.6, 2.5, 7.3, 9.4, 3.3, 8.7, "ORANGE")
-    side(1.3, 2.5, 2.1, 3.9, "GOLD_LIGHT")
-    # lower crystal collar with small purple fins
-    cube(6.9, 3.4, 6.9, 9.1, 4.8, 9.1, "CYAN")
-    cube(7.4, 3.7, 9.1, 8.6, 4.5, 9.25, "CYAN_LIGHT")
-    cube(7.4, 3.7, 6.75, 8.6, 4.5, 6.9, "CYAN_LIGHT")
-    side(1.1, 3.5, 2.6, 4.7, "PURPLE")
-    # slim segmented cream shaft with glowing purple bands
-    for k in range(6):
-        u0 = 4.8 + k * 1.3
-        cube(7.4, u0, 7.4, 8.6, u0 + 1.3, 8.6, "CREAM" if k % 2 == 0 else "TAN")
-    for ub in (5.9, 8.5, 11.1):
-        cube(7.1, ub, 7.1, 8.9, ub + 0.35, 8.9, "PURPLE")
-    # top collar: dark purple and a golden ring
-    cube(7.0, 12.6, 7.0, 9.0, 13.2, 9.0, "PURPLE_DARK")
-    cube(6.6, 13.2, 6.6, 9.4, 13.7, 9.4, "GOLD")
-    # cyan crystal core with bright facets
-    cube(6.7, 13.7, 6.7, 9.3, 16.3, 9.3, "CYAN")
-    cube(7.35, 14.3, 9.3, 8.65, 15.7, 9.45, "CYAN_LIGHT")
-    cube(7.35, 14.3, 6.55, 8.65, 15.7, 6.7, "CYAN_LIGHT")
-    cube(6.55, 14.3, 7.35, 6.7, 15.7, 8.65, "CYAN_LIGHT")
-    cube(9.3, 14.3, 7.35, 9.45, 15.7, 8.65, "CYAN_LIGHT")
-    cube(7.6, 14.7, 9.45, 8.4, 15.4, 9.55, "WHITE")
-    # crown: crescent wings that sweep out and up, ending in gold tips
-    side(1.3, 13.3, 3.2, 14.5, "PURPLE")
-    side(2.9, 14.1, 4.4, 15.5, "PURPLE")
-    side(4.0, 15.0, 5.0, 16.9, "PURPLE_DARK")
-    side(4.1, 16.9, 5.0, 17.5, "GOLD")
-    # small cyan drops that hang under the wings
-    side(3.0, 12.7, 3.7, 13.7, "CYAN_LIGHT", 7.65, 8.35)
-    side(4.1, 13.5, 4.7, 14.4, "CYAN_LIGHT", 7.65, 8.35)
-    # side prongs: lean inwards while they rise, orange to gold
-    side(3.9, 16.4, 5.0, 17.9, "ORANGE_DEEP")
-    side(3.6, 17.9, 4.7, 19.3, "ORANGE")
-    side(3.2, 19.3, 4.3, 20.5, "GOLD")
-    side(2.9, 20.5, 3.8, 21.3, "GOLD_LIGHT")
-    # centre blade: the longest part, a leaf that is widest in the lower third and ends in a white point
-    cube(7.3, 16.3, 7.4, 8.7, 17.0, 8.6, "GOLD")
-    cube(6.8, 17.0, 7.35, 9.2, 18.4, 8.65, "ORANGE_DEEP")
-    cube(6.6, 18.4, 7.35, 9.4, 19.6, 8.65, "ORANGE")
-    cube(7.0, 19.6, 7.4, 9.0, 20.9, 8.6, "GOLD")
-    cube(7.4, 20.9, 7.5, 8.6, 22.0, 8.5, "GOLD_LIGHT")
-    cube(7.7, 22.0, 7.7, 8.3, 22.9, 8.3, "WHITE")
-    # a cyan gem in the middle of the blade, a thin purple spine at its foot
-    cube(7.7, 18.6, 8.65, 8.3, 19.5, 8.75, "CYAN_LIGHT")
-    cube(7.7, 18.6, 7.25, 8.3, 19.5, 7.35, "CYAN_LIGHT")
-    cube(7.55, 16.4, 8.6, 8.45, 17.1, 8.7, "PURPLE")
-    cube(7.55, 16.4, 7.3, 8.45, 17.1, 7.4, "PURPLE")
+    rows, cols = VOX_ROWS, VOX_COLS
+    ci = [[ALPH.index(ch) if ch != "." else -1 for ch in row] for row in VOX_COLOR]
+    dc = [[int(ch) if ch != "." else -1 for ch in row] for row in VOX_DEPTH]
+    used = [[False] * cols for _ in range(rows)]
+
+    def filled(r, c):
+        return 0 <= r < rows and 0 <= c < cols and ci[r][c] >= 0
+
+    for r in range(rows):
+        for c in range(cols):
+            if ci[r][c] < 0 or used[r][c]:
+                continue
+            col, dep = ci[r][c], dc[r][c]
+            # widen to the right while colour and thickness stay the same, then grow downwards as far as whole rows match
+            c2 = c
+            while c2 + 1 < cols and not used[r][c2 + 1] and ci[r][c2 + 1] == col and dc[r][c2 + 1] == dep:
+                c2 += 1
+            r2 = r
+            while r2 + 1 < rows and all(
+                    not used[r2 + 1][k] and ci[r2 + 1][k] == col and dc[r2 + 1][k] == dep for k in range(c, c2 + 1)):
+                r2 += 1
+            for rr in range(r, r2 + 1):
+                for cc in range(c, c2 + 1):
+                    used[rr][cc] = True
+            # faces that are completely covered by an equally thick or thicker neighbour are left out
+            faces = ["north", "south"]
+            if not all(filled(rr, c2 + 1) and dc[rr][c2 + 1] >= dep for rr in range(r, r2 + 1)):
+                faces.append("east")
+            if not all(filled(rr, c - 1) and dc[rr][c - 1] >= dep for rr in range(r, r2 + 1)):
+                faces.append("west")
+            if not all(filled(r - 1, cc) and dc[r - 1][cc] >= dep for cc in range(c, c2 + 1)):
+                faces.append("up")
+            if not all(filled(r2 + 1, cc) and dc[r2 + 1][cc] >= dep for cc in range(c, c2 + 1)):
+                faces.append("down")
+            d = DEPTHS[dep]
+            x1 = 8.0 + (c - cols / 2.0) * CELL
+            x2 = 8.0 + (c2 + 1 - cols / 2.0) * CELL
+            u2 = U_TOP - (r - FIRST_ROW) * CELL
+            u1 = U_TOP - (r2 + 1 - FIRST_ROW) * CELL
+            _add(x1, u1, 8.0 - d / 2.0, x2, u2, 8.0 + d / 2.0, col, faces)
 
 
 def rot_xyz(rx, ry, rz):
@@ -206,7 +313,7 @@ def hand(rotation, translation, scale):
     """The vanilla handheld transform holds a sprite at its lower left (the handle, about 4.5 units from the middle on
     both axes). This trident is gripped on the shaft, so the item is moved along the weapon until the grip sits where
     a vanilla handle would be."""
-    grip_d = GRIP_U - 11.65  # distance of the grip from the model middle along the weapon, in units
+    grip_d = GRIP_U - 11.6  # distance of the grip from the model middle along the weapon, in units
     k = 0.70710678
     grip = (grip_d * k, grip_d * k, 0.0)
     handle = (-4.5, -4.5, 0.0)
@@ -216,7 +323,6 @@ def hand(rotation, translation, scale):
     return [round(translation[0], 2), round(translation[1] + moved[1], 2), round(translation[2] + moved[2], 2)]
 
 
-GRIP_U = 8.7
 
 
 def bounds():
